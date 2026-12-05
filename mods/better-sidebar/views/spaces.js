@@ -128,6 +128,17 @@ export class Spaces {
     } catch {
       /* Ignore invalid saved UI state. */
     }
+    // herdr-max: machine sections in the order they were dragged to ("" is this computer),
+    // and the header being dragged and the one under the pointer.
+    this.machineOrder = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem("machines.order") ?? "[]");
+      this.machineOrder = Array.isArray(saved) ? saved : [];
+    } catch {
+      /* Ignore invalid saved UI state. */
+    }
+    this.pressedMachine = null;
+    this.overMachine = null;
     // Machines being reconnected, kept across restarts.
     try {
       this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
@@ -560,7 +571,9 @@ export class Spaces {
         ? [this.loadingRow(null, t, collapsed)]
         : rows.flatMap(draw);
     }
-    return [null, ...remote].flatMap((m) => {
+    const sections = this.inMachineOrder([null, ...remote]);
+    this.shownMachines = sections.map((m) => m ?? "");
+    return sections.flatMap((m) => {
       const head = this.machineHeader(m, t, collapsed);
       const login = this.loginRow(m, t);
       const items = login ? [head, login] : [head];
@@ -572,6 +585,31 @@ export class Spaces {
         : this.newSpaceRow(m, t, collapsed);
       return [...items, placeholder];
     });
+  }
+
+  // herdr-max: the dragged order first; machines it doesn't name yet follow in the usual order
+  // (this computer, then by name).
+  inMachineOrder(list) {
+    const rank = (m) => {
+      const i = this.machineOrder.indexOf(m ?? "");
+      return i === -1 ? Infinity : i;
+    };
+    return list.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map((r) => r.m);
+  }
+
+  // Drops the dragged machine section where the target's is, and saves the whole order.
+  moveMachine(from, to) {
+    const shown = [...(this.shownMachines ?? [])];
+    const a = shown.indexOf(from);
+    const b = shown.indexOf(to);
+    if (a === -1 || b === -1 || a === b) return;
+    shown.splice(b, 0, shown.splice(a, 1)[0]);
+    this.machineOrder = shown;
+    try {
+      localStorage.setItem("machines.order", JSON.stringify(shown));
+    } catch {
+      /* The order is kept in memory when it can't be saved. */
+    }
   }
 
   machineLoading(m) {
@@ -727,6 +765,7 @@ export class Spaces {
     const connected = !m || machine?.state === "connected";
     const rebuilt = this.rebuilt(machine) || Boolean(repair);
     const login = this.loginCommand(m);
+    const key = m ?? "";
     const head = h_flex()
       .id(`machine-${m ?? "local"}`)
       .h(26)
@@ -738,7 +777,34 @@ export class Spaces {
       .text_color(t.dim)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
+      // herdr-max: drag a header onto another to move its whole section.
+      .when(this.pressedMachine === key && this.overMachine !== null && this.overMachine !== key, (el) =>
+        el.opacity(0.5),
+      )
+      .on_mouse_down("left", () => {
+        this.pressedMachine = key;
+        this.overMachine = key;
+      })
+      .on_mouse_move((_e, cx) => {
+        if (this.pressedMachine === null || this.overMachine === key) return;
+        this.overMachine = key;
+        cx.notify();
+      })
+      .on_mouse_up("left", (_e, cx) => {
+        const from = this.pressedMachine;
+        this.pressedMachine = null;
+        this.overMachine = null;
+        if (from !== null && from !== key) {
+          this.moveMachine(from, key);
+          this.machineDropped = true;
+        }
+        cx.notify();
+      })
       .on_click((_e, cx) => {
+        if (this.machineDropped) {
+          this.machineDropped = false;
+          return;
+        }
         if (collapsed && login) {
           run("app.settings", { section: "machines" });
           return;
@@ -747,7 +813,10 @@ export class Spaces {
         localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
         cx.notify();
       })
-      .child(Icon(m ? "server" : "monitor", 13));
+      .child(Icon(m ? "server" : "monitor", 13))
+      .when(this.pressedMachine !== null && this.overMachine === key && this.pressedMachine !== key, (el) =>
+        el.child(this.machineDropLine(key, t)),
+      );
     if (collapsed) return head;
     return head
       .child(
@@ -811,6 +880,21 @@ export class Spaces {
           .bg(connected ? t.ansi2 : t.dim),
       )
       .child(Icon(`chevron-${this.folded.has(m) ? "right" : "down"}`, 11));
+  }
+
+  // Where the dragged machine section would land: above the target moving up, below it moving down.
+  machineDropLine(key, t) {
+    const order = this.shownMachines ?? [];
+    const from = order.indexOf(this.pressedMachine);
+    const to = order.indexOf(key);
+    return div()
+      .absolute()
+      .left(0)
+      .right(0)
+      .h(2)
+      .bg(t.accent)
+      .when(from !== -1 && from < to, (line) => line.bottom(0))
+      .when(from === -1 || from > to, (line) => line.top(0));
   }
 
   machineAddButton(m, t) {
@@ -1385,6 +1469,8 @@ export class Spaces {
       })
       .on_mouse_up("left", (_e, cx) => {
         this.pressed = null;
+        this.pressedMachine = null;
+        this.overMachine = null;
         cx.notify();
       })
       .track_scroll(this.listScroll)

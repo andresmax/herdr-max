@@ -2,7 +2,7 @@
 // new pane to the right with the selection typed into its prompt, waiting for Enter.
 // The text travels by clipboard: terminal.copy in the source pane, terminal.paste in the
 // new one, because a paste is the only input that doesn't also press Enter.
-import { run, focused, panes, agents, knownAgents, notify, terminalRows } from "herdr";
+import { run, exec, focused, panes, terminals, agents, knownAgents, notify, terminalRows } from "herdr";
 
 const READY_MS = 20_000; // how long to wait for the new agent to start
 // An agent reports itself before its prompt box takes input, so the pane counts as
@@ -49,6 +49,19 @@ function selectionText(terminal, sel) {
   return lines.join("\n").trim();
 }
 
+// What the clipboard holds: a mouse selection lands there on release (copy_on_select),
+// and a program that draws its own selection copies through OSC 52.
+async function clipboardText() {
+  const tries = [["wl-paste", ["-n"]], ["xclip", ["-o", "-selection", "clipboard"]], ["pbpaste", []]];
+  for (const [cmd, args] of tries) {
+    try {
+      const r = await exec(cmd, args, { timeout: 2000 });
+      if (r.code === 0) return r.stdout;
+    } catch {}
+  }
+  return "";
+}
+
 // The command that starts the source pane's agent, or Claude's when the pane runs none.
 async function agentArgv(pane) {
   const here = agents().find((a) => a.pane === pane);
@@ -67,19 +80,23 @@ export async function askAside(cx) {
   if (busy) return;
   const f = focused();
   if (!f?.terminal || !f.pane) return;
-  if (!f.selection) {
-    notify({ title: "Select some text first", body: "Ask aside sends the selection to a new agent pane.", level: "info", timeout: 3000 });
-    return;
-  }
+  // focused() can miss a mouse selection that terminals() still has; the clipboard
+  // covers a selection Herdr never saw.
+  const sel = f.selection ?? terminals().find((t) => (t.terminal ?? t.id) === f.terminal)?.selection ?? null;
   busy = true;
   try {
+    const text = sel ? selectionText(f.terminal, sel) : (await clipboardText()).trim();
+    if (!text) {
+      notify({ title: "Select some text first", body: "Ask aside sends the selection to a new agent pane.", level: "info", timeout: 3000 });
+      return;
+    }
     const argv = await agentArgv(f.pane);
     if (!argv) {
       notify({ title: "No agent to start", body: "Ask aside found no installed agent.", level: "warning" });
       return;
     }
-    const snippet = selectionText(f.terminal, f.selection).split("\n")[0].trim().slice(0, 16);
-    run("terminal.copy");
+    const snippet = text.split("\n")[0].trim().slice(0, 16);
+    if (sel) run("terminal.copy");
     const before = new Set(panes().map((p) => p.pane));
     run("terminal.open", { argv, folder: f.cwd ?? undefined, place: "right" });
     const fresh = await waitFor(cx, () => panes().find((p) => p.tab === f.tab && !before.has(p.pane) && p.terminal), 5000);

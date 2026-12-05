@@ -131,7 +131,9 @@ function duration(ms) {
 }
 
 // The agent's icon from the app's program table: a one-color glyph or a picture.
+// herdr-max: a plain shell gets a small terminal window instead of Herdr's prompt arrow.
 function icon(p, size, color) {
+  if (p?.shell) return svg("mods/better-sidebar/icons/terminal.svg").size(size).flex_none().text_color(color);
   if (!p?.icon) return null;
   return p.tint
     ? svg(p.icon).size(size).flex_none().text_color(color)

@@ -951,7 +951,7 @@ export class Spaces {
           .when(!compact, (el) => el.px(5).h(18).rounded(5).bg(withAlpha(status.color, "22")))
           .text_color(status.color)
           .tooltip(`${pr.repository}#${pr.number} · ${status.label}\n${pr.title}`)
-          .child(Icon(`${status.icon}`).size(13).flex_none())
+          .child(Icon(`${status.icon}`).size(compact ? 13 : 10).flex_none())
           .when(!compact, (el) => el.child(this.prNumber(w, pr, status))),
       );
     }

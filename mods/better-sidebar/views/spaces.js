@@ -986,6 +986,15 @@ export class Spaces {
         el.opacity(0.5),
       )
       .on_mouse_down("right", () => this.menu(w))
+      .when(Boolean(this.under), (el) =>
+        el.on_hover((hovered, cx) => {
+          const next = hovered ? w.id : this.hoveredSpace === w.id ? null : this.hoveredSpace;
+          if (next !== this.hoveredSpace) {
+            this.hoveredSpace = next;
+            cx.notify();
+          }
+        }),
+      )
       .child(this.rowTitle(w, g, tree, t))
       .when(hasPRLine, (el) => el.child(this.prLine(w, t, Boolean(tree))));
     if (this.pressed !== null && this.over === w.id && this.pressed !== w.id)
@@ -1070,41 +1079,34 @@ export class Spaces {
     cx.notify();
   }
 
-  // The fold control, only where tabs hang under spaces (the lists view). Its press
-  // mustn't reach the row, which would select the space or start a drag.
-  foldChevron(w, t) {
+  // The fold control sits at the row's right end, after the PR, so the avatar and the tree
+  // lines keep their places. Hovered: the chevron. Folded: how many tabs it holds. Open: nothing.
+  // Its press mustn't reach the row, which would select the space or start a drag.
+  foldSlot(w, t) {
     const folded = this.spaceFolded(w);
-    return div()
-      .id(`space-fold-${w.id}`)
-      .size(16)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(4)
-      .text_color(t.dim)
-      .cursor_pointer()
-      .hover((st) => st.bg(t.hover).text_color(t.foreground))
-      .tooltip(folded ? "Show tabs" : "Fold")
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        this.toggleSpaceFold(w, cx);
-      })
-      .child(Icon(folded ? "chevron-right" : "chevron-down", 12));
-  }
-
-  tabCount(w, t) {
+    const slot = div().id(`space-fold-${w.id}`).size(16).flex_none().flex().items_center().justify_center().rounded(4);
+    if (this.hoveredSpace === w.id)
+      return slot
+        .text_color(t.dim)
+        .cursor_pointer()
+        .hover((st) => st.bg(t.hover).text_color(t.foreground))
+        .tooltip(folded ? "Show tabs" : "Fold")
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+        .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          this.toggleSpaceFold(w, cx);
+        })
+        .child(Icon(folded ? "chevron-right" : "chevron-down", 12));
     const n = (w.tabs ?? []).filter((tab) => !tab.settled).length;
-    return div().flex_none().w(14).text_size(TEXT.caption).text_color(t.dim).text_right().child(n ? String(n) : "");
+    return slot.text_size(TEXT.caption).text_color(t.dim).child(folded && n ? String(n) : "");
   }
 
   rowTitle(w, g, tree, t) {
     return h_flex()
       .gap(9)
       .items_center()
-      .when(Boolean(this.under), (el) => el.ml(-4).child(this.foldChevron(w, t)))
+
       .when(Boolean(tree), (el) => el.when(!this.under, (e) => e.pl(22)).child(Icon("branch", 13).text_color(t.dim)))
       .when(!tree, (el) => el.child(this.avatar(w, t)))
       .child(
@@ -1112,7 +1114,7 @@ export class Spaces {
       )
       .child(this.branchName(g, w.name, t))
       .child(this.gitTail(g, w.active, t, w))
-      .when(Boolean(this.under), (el) => el.child(this.tabCount(w, t)));
+      .when(Boolean(this.under), (el) => el.child(this.foldSlot(w, t)));
   }
 
   avatar(w, t) {

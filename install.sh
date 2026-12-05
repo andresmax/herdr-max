@@ -50,6 +50,19 @@ open(path, "w").write(json.dumps(doc, indent=2) + "\n")
 PY
 fi
 
+# Shells show a small terminal window instead of Herdr's prompt arrow, everywhere Herdr draws
+# a program's icon (tabs, pane headers, the sidebar). Adds to programs.json; an icon you set
+# for shells yourself stays.
+python3 - "$home/programs.json" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+doc = json.load(open(path)) if os.path.exists(path) else {}
+shell = doc.setdefault("programs", {}).setdefault("shell", {})
+if "icon" not in shell:
+    shell.update({"icon": "mods/better-sidebar/icons/terminal.svg", "tint": True})
+    open(path, "w").write(json.dumps(doc, indent=2) + "\n")
+PY
+
 case "$(uname)" in Darwin) keys=keys/macos.json ;; *) keys=keys/linux.json ;; esac
 python3 - "$home/keys.json" "$keys" <<'PY'
 import json, os, sys

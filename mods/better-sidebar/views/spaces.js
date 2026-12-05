@@ -1044,22 +1044,26 @@ export class Spaces {
       });
   }
 
-  // herdr-max: a space with nothing running starts folded to its one row; one with a working
-  // or finished agent, or the shown one, starts open. A fold by hand stays until undone,
-  // except that an agent blocked on you always opens its space.
+  // herdr-max: a space nobody has opened yet starts folded unless it's the shown one or has a
+  // working, blocked or finished agent. Once open, by hand or by itself, it stays open until it's
+  // folded by hand: only a click folds a space. An agent blocked on you always opens its space.
   foldsByDefault(w) {
     return !w.active && !["working", "blocked", "done"].includes(w.status);
   }
 
   spaceFolded(w) {
     if (w.status === "blocked") return false;
-    return this.spaceFolds[w.id] ?? this.foldsByDefault(w);
+    const kept = this.spaceFolds[w.id];
+    if (kept !== undefined) return kept;
+    if (this.foldsByDefault(w)) return true;
+    // Opened by itself: remember it, so leaving the space doesn't fold it again.
+    this.spaceFolds[w.id] = false;
+    localStorage.setItem("spaces.folded", JSON.stringify(this.spaceFolds));
+    return false;
   }
 
   toggleSpaceFold(w, cx) {
-    const folded = !this.spaceFolded(w);
-    if (folded === this.foldsByDefault(w)) delete this.spaceFolds[w.id];
-    else this.spaceFolds[w.id] = folded;
+    this.spaceFolds[w.id] = !this.spaceFolded(w);
     const live = new Set(spaces().map((sp) => sp.id));
     for (const id of Object.keys(this.spaceFolds)) if (!live.has(id)) delete this.spaceFolds[id];
     localStorage.setItem("spaces.folded", JSON.stringify(this.spaceFolds));

@@ -49,7 +49,7 @@ git config herdr.linear-key "op://<vault>/<item>/credential"
 
 Shortcuts: search ⌘⌥P, mod settings ⌘⌥, (comma), panel toggle ⌘⇧B, files ⌘⇧E. On Linux, use Ctrl-Alt with P, comma, B and E.
 
-**Ask aside:** select text in any pane and press ⌘⌥A (Ctrl-Alt-A on Linux). The same agent opens in a new pane beside it with your selection in its prompt, waiting for you to press Enter.
+**Ask aside:** select text in any pane and press ⌘⌥A (Ctrl-Alt-A on Linux). The same agent opens in a new pane beside it with your selection in its prompt, waiting for you to press Enter. A Claude Code pane is forked, so the new one knows the whole conversation; any agent also gets a line telling it how to read the original pane.
 
 ## What it reads and runs
 

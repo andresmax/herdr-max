@@ -1,8 +1,10 @@
 // herdr-max: Ask aside. Select text in a pane, press the key, and the same agent opens in a
 // new pane to the right with the selection typed into its prompt, waiting for Enter.
-// The text travels by clipboard: terminal.copy in the source pane, terminal.paste in the
-// new one, because a paste is the only input that doesn't also press Enter.
-import { run, exec, focused, panes, terminals, agents, knownAgents, notify, terminalRows } from "herdr";
+// A Claude pane is forked (--resume <its session> --fork-session), so the new one knows the
+// whole conversation; every prompt also ends with a pointer to the source terminal, which
+// any agent in Herdr can read with `hc read`.
+// The text travels by clipboard, because a paste is the only input that doesn't also press Enter.
+import { run, exec, hc, focused, panes, terminals, agents, knownAgents, notify, terminalRows } from "herdr";
 
 const READY_MS = 20_000; // how long to wait for the new agent to start
 // An agent reports itself before its prompt box takes input, so the pane counts as
@@ -62,17 +64,59 @@ async function clipboardText() {
   return "";
 }
 
+async function setClipboard(text) {
+  const r = await exec("sh", ["-c", 'printf %s "$1" | wl-copy 2>/dev/null || printf %s "$1" | xclip -selection clipboard 2>/dev/null || printf %s "$1" | pbcopy', "_", text], { timeout: 3000 });
+  return r.code === 0;
+}
+
+// The Claude session running in a terminal: Claude Code writes ~/.claude/sessions/<pid>.json
+// for each running process, so match those pids against the terminal's process tree.
+async function claudeSession(terminal) {
+  try {
+    const root = JSON.parse((await hc(["get", terminal])).stdout).pid;
+    if (!root) return null;
+    const kids = new Map();
+    for (const line of (await exec("ps", ["-e", "-o", "pid=,ppid="])).stdout.split("\n")) {
+      const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+      if (pid) kids.set(ppid, [...(kids.get(ppid) ?? []), pid]);
+    }
+    const tree = new Set([root]);
+    for (const pid of tree) for (const k of kids.get(pid) ?? []) tree.add(k);
+    const raw = (await exec("sh", ["-c", 'for f in "$HOME"/.claude/sessions/*.json; do [ -f "$f" ] && cat "$f" && echo; done'])).stdout;
+    const live = raw.split("\n").flatMap((l) => {
+      try {
+        const s = JSON.parse(l);
+        return tree.has(s.pid) && s.sessionId ? [s] : [];
+      } catch {
+        return [];
+      }
+    });
+    live.sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0));
+    return live[0]?.sessionId ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // The command that starts the source pane's agent, or Claude's when the pane runs none.
-async function agentArgv(pane) {
-  const here = agents().find((a) => a.pane === pane);
+// A Claude pane with a session we can find is forked instead of started fresh.
+async function agentArgv(f) {
+  const here = agents().find((a) => a.pane === f.pane);
   const key = here?.program?.key;
   let list = [];
   try {
     list = await knownAgents();
   } catch {}
   const pick = list.find((k) => k.key === key && k.installed) ?? list.find((k) => k.key === "claude" && k.installed);
-  return pick?.run ?? null;
+  if (!pick?.run) return null;
+  if (key === "claude" && pick.key === "claude") {
+    const session = await claudeSession(f.terminal);
+    if (session) return [...pick.run, "--resume", session, "--fork-session"];
+  }
+  return pick.run;
 }
+
+const count = (hay, needle) => (needle ? hay.split(needle).length - 1 : 0);
 
 let busy = false;
 
@@ -90,13 +134,18 @@ export async function askAside(cx) {
       notify({ title: "Select some text first", body: "Ask aside sends the selection to a new agent pane.", level: "info", timeout: 3000 });
       return;
     }
-    const argv = await agentArgv(f.pane);
+    const argv = await agentArgv(f);
     if (!argv) {
       notify({ title: "No agent to start", body: "Ask aside found no installed agent.", level: "warning" });
       return;
     }
     const snippet = text.split("\n")[0].trim().slice(0, 16);
-    if (sel) run("terminal.copy");
+    const where = f.cwd ? ` in ${f.cwd.replace(/^\/home\/[^/]+|^\/Users\/[^/]+/, "~")}` : "";
+    const pointer = `(Selected from Herdr terminal ${f.terminal}${where}. For more of where it came from: hc read ${f.terminal} --lines 200)`;
+    if (!(await setClipboard(`${text}\n\n${pointer}`))) {
+      notify({ title: "Ask aside failed", body: "Couldn't write the clipboard (wl-copy, xclip or pbcopy).", level: "error" });
+      return;
+    }
     const before = new Set(panes().map((p) => p.pane));
     run("terminal.open", { argv, folder: f.cwd ?? undefined, place: "right" });
     const fresh = await waitFor(cx, () => panes().find((p) => p.tab === f.tab && !before.has(p.pane) && p.terminal), 5000);
@@ -110,13 +159,13 @@ export async function askAside(cx) {
       if (now !== last) [last, stillSince] = [now, Date.now()];
       return now && Date.now() - stillSince >= STILL_MS;
     }, READY_MS);
+    // A fork shows the old conversation, which may hold the snippet already: count, don't search.
+    const seen = (t) => count(t, snippet) + count(t, "[Pasted text") + count(t, "hc read " + f.terminal);
     for (let tries = 0; tries < 4; tries++) {
+      const before = seen(screen(fresh.terminal) ?? "");
       run("pane.focus", { pane: fresh.pane });
       run("terminal.paste");
-      const landed = await waitFor(cx, () => {
-        const now = screen(fresh.terminal) ?? "";
-        return !snippet || now.includes(snippet) || now.includes("[Pasted text");
-      }, 1200);
+      const landed = await waitFor(cx, () => seen(screen(fresh.terminal) ?? "") > before, 1200);
       if (landed) return;
     }
   } catch (e) {

@@ -13,7 +13,8 @@ Modified, each change marked "herdr-max:" in the code:
   row, with a hover chevron and a tab count, draws a space's mark as a letter keycap or a
   color square, and shows the branch and PR as pills; views/footer.js adds the agent pill
   (cycles active agents, right-click opens the fleet) and quota gauges read by quota/source.js;
-  views/ask-aside.js opens the same agent beside a pane with the selected text in its prompt; views/lists.js,
+  views/ask-aside.js opens the same agent beside a pane (a forked session for Claude Code) with
+  the selected text and a pointer to the source terminal in its prompt; views/lists.js,
   views/footer.js and views/panel-toggle.js drop their separating lines, and the toggle
   is centered on the tab row's bottom 35px.
 - Better Tabs: views/tab-bar.js draws tabs as Herdr Desktop's sheet-tabs does, with the

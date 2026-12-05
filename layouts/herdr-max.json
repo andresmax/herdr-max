@@ -22,7 +22,20 @@
           "value": "mission",
           "label": "Mission control"
         }
-      ]
+      ],
+      "set": {
+        "mission": {
+          "telemetry-strip": {
+            "hidden": false
+          }
+        }
+      }
+    },
+    "space_letters": {
+      "kind": "switch",
+      "label": "Space letters",
+      "description": "The first letter of a space's name inside its color box. Mission control always draws plain squares.",
+      "default": true
     },
     "pane_gaps": {
       "kind": "choice",
@@ -326,7 +339,7 @@
             },
             {
               "id": "sheet",
-              "type": "row",
+              "type": "column",
               "background": "background",
               "corners": {
                 "radii": [
@@ -365,6 +378,20 @@
                         "program_background": true,
                         "height": 32
                       }
+                    }
+                  }
+                },
+                {
+                  "id": "telemetry-strip",
+                  "type": "block",
+                  "size": {
+                    "px": 34
+                  },
+                  "hidden": true,
+                  "content": {
+                    "mod": "better-sidebar",
+                    "props": {
+                      "view": "strip"
                     }
                   }
                 }
@@ -447,6 +474,20 @@
                         }
                       ],
                       "active": "changes"
+                    },
+                    {
+                      "id": "blocked-alert",
+                      "type": "block",
+                      "size": {
+                        "px": 76
+                      },
+                      "hidden": true,
+                      "content": {
+                        "mod": "better-sidebar",
+                        "props": {
+                          "view": "alert"
+                        }
+                      }
                     }
                   ]
                 }

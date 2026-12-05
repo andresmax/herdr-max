@@ -17,6 +17,7 @@ import {
   layout,
   checking,
   settings,
+  layoutOptions,
 } from "herdr";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
 import { spaceFolder, checkoutKey, readCheckout } from "../git/checkouts.js";
@@ -1148,7 +1149,8 @@ export class Spaces {
           .text_size(9)
           .font_bold()
           .text_color(t.background)
-          .child(glyphChar),
+          // herdr-max: Settings > Look > Space letters turns the letter off.
+          .when(layoutOptions().space_letters !== false, (el) => el.child(glyphChar)),
       );
   }
 

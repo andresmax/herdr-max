@@ -8,6 +8,7 @@ import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
 import { TEXT, Badge, Rail, withAlpha } from "./ui.js";
 import { syncLook } from "./look.js";
+import { syncAlert } from "./telemetry.js";
 
 const TABS = ["spaces", "agents"];
 
@@ -29,6 +30,7 @@ export class Lists {
 
   render() {
     syncLook(); // herdr-max
+    syncAlert(); // herdr-max
     const t = theme();
     const collapsed = this.spaces.collapsed();
     const root = v_flex()

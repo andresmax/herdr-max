@@ -1120,17 +1120,15 @@ export class Spaces {
   avatar(w, t) {
     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
     const fill = color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
+    // herdr-max: a small color square without a letter, in the same 18px slot so the
+    // tree lines beneath still meet it.
     return h_flex()
       .size(18)
       .flex_none()
-      .rounded(5)
-      .bg(fill)
       .items_center()
       .justify_center()
-      .text_size(TEXT.avatar)
-      .font_bold()
-      .text_color("#ffffff")
-      .child([...w.name][0]?.toUpperCase() ?? "?");
+      .tooltip(w.name)
+      .child(div().size(10).rounded(3).bg(fill));
   }
 
   compact({ w, i }, t) {

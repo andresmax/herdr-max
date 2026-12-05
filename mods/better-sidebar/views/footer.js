@@ -45,9 +45,8 @@ export class Footer {
       .px(8)
       .gap(2)
       .items_center()
+      // herdr-max: no line over the footer, as in Herdr's sidebar.
       .bg(t.chrome)
-      .border_t(1)
-      .border_color(t.border)
       .child(
         this.button("settings", "Settings", () => run("app.settings"), t, [
           Icon("settings"),

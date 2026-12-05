@@ -6,9 +6,17 @@ import { find } from "../actions/engine.js";
 import { TEXT, Icon, IconButton, DropLine } from "./ui.js";
 
 const CHAR_WIDTH = 8; // Roughly, to size the drag preview.
-const TAB_HEIGHT = 29;
+// herdr-max: tabs as Herdr's sheet-tabs draws them. Tabs sit on the bar's bottom edge, and
+// the active one has no border, takes the sheet's fill and curves into it, so it reads as
+// the top of its pane.
+const TAB_HEIGHT = 35;
 const TAB_GAP = 6; // Wide enough for the drop line to stand clear of both tabs.
-const BAR_HEIGHT = 42;
+const BAR_HEIGHT = 46;
+// The sheet node's own fill (a theme color name or a color), so the tab matches it exactly.
+const sheetFill = (t) => {
+  const bg = find(layout(), "sheet")?.background;
+  return typeof bg === "string" ? (bg.startsWith("#") ? bg : (t[bg] ?? t.background)) : t.background;
+};
 const BAR_PADDING = BAR_HEIGHT - TAB_HEIGHT;
 
 const contains = (bounds, point) =>
@@ -77,21 +85,20 @@ export const tabBarMethods = {
   tabItem(tab, space, ps, t) {
     const icon = this.tabIcon(tab, ps, t);
     const drag = this.tabDrag;
-    return h_flex()
+    const fill = sheetFill(t);
+    const item = h_flex()
       .id(`tab-${tab.id}`)
       .relative()
       .h(TAB_HEIGHT)
-      .px(10)
+      .px(13)
       .gap(7)
-      .rounded(7)
+      .rounded_t(9)
       .items_center()
       .flex_none()
       .text_size(TEXT.tab)
-      .border(1)
-      .border_color(tab.active ? t.border : t.chrome)
-      .bg(tab.active ? t.raised : t.chrome)
+      .when(tab.active, (el) => el.bg(fill).font_medium())
+      .when(!tab.active, (el) => el.hover((s) => s.bg(t.hover)))
       .text_color(tab.active ? t.foreground : t.muted)
-      .hover((s) => s.bg(t.hover))
       .when(drag?.active && drag.id === tab.id, (el) => el.opacity(0.35))
       .on_mouse_down("left", (event, cx) => this.beginTabDrag(tab, event, cx))
       .on_mouse_move((event, cx) => this.hoverTab(tab, event, cx))
@@ -124,6 +131,20 @@ export const tabBarMethods = {
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
         el.child(DropLine(drag.target.after)),
       );
+    if (!tab.active) return item;
+    // The feet: two small curves where the tab meets the sheet.
+    const foot = (side) =>
+      svg(`mods/better-tabs/icons/foot-${side}.svg`).size(9).absolute().bottom(0).text_color(fill);
+    return h_flex()
+      .id(`tab-slot-${tab.id}`)
+      .relative()
+      .h(TAB_HEIGHT)
+      .px(9)
+      .mx(-9)
+      .flex_none()
+      .child(item)
+      .child(foot("left").left(0))
+      .child(foot("right").right(0));
   },
 
   closeTabButton(tab) {
@@ -195,9 +216,9 @@ export const tabBarMethods = {
       .min_w(0)
       .px(10)
       .pl(this.leftPadding())
-      .pt(BAR_PADDING / 2)
+      .pt(BAR_PADDING)
       .gap(TAB_GAP)
-      .items_start()
+      .items_end()
       .bg(t.chrome)
       // herdr-max: no bottom line; the sheet below has its own edge.
       .on_size_change((size, cx) => {
@@ -233,7 +254,7 @@ export const tabBarMethods = {
       .flex_1()
       .min_w(0)
       .flex_wrap()
-      .items_center()
+      .items_end()
       .gap(TAB_GAP)
       .on_size_change((size) => this.fitHeight(size))
       .children(tabs.map((tab) => this.tabItem(tab, space, ps, t)))

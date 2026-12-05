@@ -8,10 +8,16 @@ Better Tabs, Better Config, Better Search and Branch PR, with the Branch PR
 Go helper in helpers/branch-pr and their recipes in recipes/. Herdr Mods adapts code and
 icons from Herdr Desktop (https://github.com/herdrdev/herdr-app), Apache License 2.0.
 
-Modified: Better Sidebar's spaces view (views/spaces.js) can fold a space to its own row,
-with a hover chevron and a tab count. Spaces with nothing running start folded.
-Better Tabs' bar (views/tab-bar.js) and Better Sidebar's panel toggle
-(views/panel-toggle.js) no longer draw a bottom line. The other five mods are unchanged.
+Modified, each change marked "herdr-max:" in the code:
+- Better Sidebar: views/spaces.js folds a space to its own row, with a hover chevron and
+  a tab count, and draws a space's mark as a small color square; views/lists.js,
+  views/footer.js and views/panel-toggle.js drop their separating lines, and the toggle
+  is centered on the tab row's bottom 35px.
+- Better Tabs: views/tab-bar.js draws tabs as Herdr Desktop's sheet-tabs does, with the
+  foot curves copied from it (icons/foot-left.svg, icons/foot-right.svg).
+- Better Files, Better Changes and Branch PR: views/ui.js takes a `bare` prop that drops
+  the panel frame.
+Better Config and Better Search are unchanged.
 
 mods/max-issues is a modified version of Branch Issue 2.5.0 from Herdr Mods. Changes:
 the issue tracker is chosen per repository; shipd is the default source (shipd/); the

@@ -132,8 +132,7 @@ export class Lists {
       .pt(6)
       .pb(6)
       .mb(4)
-      .border_b(1)
-      .border_color(t.border)
+      // herdr-max: no line under Spaces and Agents, as in Herdr's sidebar.
       .flex_none()
       .gap(6)
       .items_center()

@@ -20,6 +20,8 @@ import {
   StateDot,
   TextButton,
   TextField,
+  bare,
+  CARD,
 } from "./ui.js";
 
 const SCOPES = [
@@ -114,7 +116,7 @@ export const listMethods = {
         h_flex()
           .flex_1()
           .min_w(0)
-          .ml(-8) // Lines the pills up with the rows below.
+          .ml(bare() ? -10 : -8) // Lines the pills up with the rows below. herdr-max: bare puts the box on the card's 8px line.
           .gap(4)
           .items_center()
           .role("tab_list")
@@ -219,8 +221,9 @@ export const listMethods = {
       .px(14)
       .py(10)
       .gap(8)
-      .border_b(1)
-      .border_color(t.border)
+      // herdr-max: in a bare card, the fields on the 8px line and no line under them.
+      .when(bare(), (el) => el.px(CARD.edge).pt(0))
+      .when(!bare(), (el) => el.border_b(1).border_color(t.border))
       .child(h_flex().child(TextField({ id: "issue-search-input", state: this.search })))
       .child(choosers);
   },

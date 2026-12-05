@@ -171,7 +171,7 @@ export const shipdMethods = {
     const s = this.shipd ?? {};
     const app = s.app;
     return PanelHeader()
-      .when(back, (el) => el.child(IconButton({ id: "shipd-back", icon: "chevron-left", label: "Back to issues", onClick: (cx) => this.closeShipdIssue(cx) })))
+      .when(back, (el) => el.child(IconButton({ id: "shipd-back", icon: "chevron-left", label: "Back to issues", onClick: (cx) => this.closeShipdIssue(cx) }).ml(-10)))
       .child(div().flex_1().min_w(0).truncate().font_medium().child(title))
       .when(Boolean(app), (el) => el.child(IconButton({
         id: "shipd-web",

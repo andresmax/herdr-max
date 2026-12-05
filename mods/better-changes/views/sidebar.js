@@ -26,6 +26,7 @@ import {
   TextBox,
   SplitButton,
   SplitTrigger,
+  bare,
 } from "./ui.js";
 
 const VIEWS = [
@@ -90,7 +91,7 @@ export const sidebarMethods = {
         h_flex()
           .flex_1()
           .min_w(0)
-          .ml(-8) // Lines the pills up with the list rows below.
+          .ml(bare() ? -10 : -8) // Lines the pills up with the list rows below. herdr-max: bare puts the box on the card's 8px line.
           .gap(4)
           .items_center()
           .role("tab_list")

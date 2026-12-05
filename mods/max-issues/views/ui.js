@@ -7,7 +7,9 @@ import { theme, settings, props } from "herdr";
 
 // herdr-max: with `bare: true` in its block props the panel sits inside the layout's sheet,
 // as Herdr's own Files panel does: no frame, a 32px header, no line under it.
-const bare = () => props()?.bare === true;
+export const bare = () => props()?.bare === true;
+// herdr-max: inside a bare panel's card, control boxes sit 8px from its edge and text 18px.
+export const CARD = { edge: 8, text: 18, header: 40 };
 
 // Plain px: Herdr scales a mod's sizes by zoom itself.
 export const TEXT = { badge: 10, caption: 11, small: 12, tab: 12.8, body: 13 };
@@ -48,7 +50,7 @@ export function Panel({ id }) {
 
 export function PanelHeader() {
   const t = theme();
-  return h_flex().h(bare() ? 32 : 42).flex_none().px(14).gap(8).items_center()
+  return h_flex().h(bare() ? CARD.header : 42).flex_none().px(14).when(bare(), (el) => el.pl(CARD.text).pr(CARD.edge)).gap(8).items_center()
     .when(!bare(), (el) => el.border_b(1).border_color(t.border));
 }
 

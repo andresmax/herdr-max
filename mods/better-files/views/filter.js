@@ -1,7 +1,7 @@
 // The filter row under the header, and the matches it shows in place of the tree.
 import { h_flex } from "gpui-base";
 import { findMatches, foldersTo, matchRows, MAX_INDEXED, MAX_MATCHES } from "../files/filter.js";
-import { IconButton, Message, TextField } from "./ui.js";
+import { IconButton, Message, TextField, bare, CARD } from "./ui.js";
 
 const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
@@ -69,8 +69,9 @@ export const filterMethods = {
       .py(8)
       .gap(6)
       .items_center()
-      .border_b(1)
-      .border_color(t.border)
+      // herdr-max: in a bare card, the field on the 8px line and no line under it.
+      .when(bare(), (el) => el.px(CARD.edge).pt(0))
+      .when(!bare(), (el) => el.border_b(1).border_color(t.border))
       .on_key_down((event, cx) => {
         if (!text) return;
         if (event.keystroke === "escape") this.clearFilter(cx);

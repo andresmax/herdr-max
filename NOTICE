@@ -17,7 +17,8 @@ Modified, each change marked "herdr-max:" in the code:
   foot curves copied from it (icons/foot-left.svg, icons/foot-right.svg).
 - Better Files, Better Changes and Branch PR: views/ui.js takes a `bare` prop that drops
   the panel frame.
-Better Config and Better Search are unchanged.
+- Better Changes, Branch PR, Better Config and Better Search: tab-like controls take one
+  pill style (no border, `selected` when chosen).
 
 mods/max-issues is a modified version of Branch Issue 2.5.0 from Herdr Mods. Changes:
 the issue tracker is chosen per repository; shipd is the default source (shipd/); the

@@ -542,8 +542,9 @@ export default class BetterSearch extends View {
     return h_flex().flex_wrap().gap(6).children(CHIPS.map(([p, label]) =>
       // Drawn like Herdr's Settings sections: no frame, `raised` when chosen or pointed at.
       h_flex().id(`bs-chip-${label}`).gap(5).px(8).py(3).items_center().rounded(6).cursor_pointer()
-        .bg(p === on ? t.raised : "#00000000")
-        .hover((s) => s.bg(t.raised))
+        // herdr-max: the house pill: `selected` when chosen, `hover` when pointed at.
+        .bg(p === on ? t.selected : "#00000000")
+        .hover((s) => s.bg(p === on ? t.selected : t.hover))
         .on_click((_e, cx) => {
           this.setText(p === on ? "" : p + this.text.slice(PREFIXES[on] ? 1 : 0));
           this.typed(cx);

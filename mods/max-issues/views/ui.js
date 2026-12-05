@@ -80,23 +80,23 @@ export function HeaderTab({
   const t = theme();
   return h_flex()
     .id(id)
-    .h(29)
+    // herdr-max: the house pill, as the tab bar's toolbar draws it: no border, `selected`
+    // when chosen, `hover` when pointed at.
+    .h(26)
     .flex_none()
     .px(10)
-    .gap(7)
+    .gap(6)
     .items_center()
-    .rounded(7)
-    .border(1)
-    .border_color(active ? t.border : t.background)
-    .bg(active ? t.raised : t.background)
-    .text_size(TEXT.tab)
+    .rounded(6)
+    .when(active, (el) => el.bg(t.selected))
+    .text_size(12)
     .text_color(active ? t.foreground : disabled ? t.dim : t.muted)
     .role("tab")
     .aria_selected(Boolean(active))
     .when(!disabled, (el) =>
       el
         .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
+        .when(!active, (e) => e.hover((s) => s.bg(t.hover)))
         .on_click((_e, cx) => onClick(cx)),
     )
     .when(Boolean(icon), (el) => el.child(icon))

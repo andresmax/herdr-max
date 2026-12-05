@@ -311,13 +311,16 @@ export default class BetterConfig extends View {
         Object.entries(choices).map(([value, label]) =>
           div()
             .id(`${id}-${value}`)
-            .px(12)
-            .py(4)
+            // herdr-max: the house pill (see Better Tabs' toolbar).
+            .h(26)
+            .flex()
+            .items_center()
+            .px(10)
             .rounded(6)
-            .text_size(13)
+            .text_size(12)
             .cursor_pointer()
-            .when(now === value, (el) => el.bg(t.raised).text_color(t.foreground).border_1().border_color(t.border))
-            .when(now !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground)))
+            .when(now === value, (el) => el.bg(t.selected).text_color(t.foreground))
+            .when(now !== value, (el) => el.text_color(t.muted).hover((s) => s.bg(t.hover)))
             .on_click((_e, cx) => onPick(value, cx))
             .child(label),
         ),

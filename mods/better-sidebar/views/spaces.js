@@ -1139,7 +1139,7 @@ export class Spaces {
       .flex_none()
       .justify_center()
       .gap(4)
-      .when(w.active, (el) => el.bg(t.raised))
+      .when(w.active, (el) => el.bg(t.selected)) // herdr-max: `selected`, as every chosen row
       .hover((s) => s.bg(t.hover))
       .on_click(() => run("space.select", { id: w.id }))
       .child(

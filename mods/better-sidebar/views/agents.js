@@ -324,7 +324,7 @@ export class Agents {
       .gap(0)
       .items_center()
       .text_size(12.5)
-      .when(on, (el) => el.bg(t.raised))
+      .when(on, (el) => el.bg(t.selected)) // herdr-max: `selected`, as every chosen row
       .hover((s) => s.bg(t.hover))
       .on_click(() =>
         this.listed.has(k.address)

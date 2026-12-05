@@ -1,5 +1,5 @@
 // The sidebar's last line: Settings, Mod settings, live Fleet Telemetry pill (with
-// Fleet Popover on click), and Add machine.
+// Fleet Popover), Option B Provider Quota micro-gauges (with Quota Popover), and Add machine.
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Popover } from "gpui-base";
 import {
@@ -13,9 +13,23 @@ import {
   shared,
   settings,
   layout,
+  checking,
+  window,
 } from "herdr";
 import { findNode } from "./find-node.js";
 import { Icon, SIZE, TEXT, withAlpha } from "./ui.js";
+import {
+  formatReset,
+  headlinePercent,
+  loadCachedQuota,
+  pacePercent,
+  readAllQuotas,
+  saveCachedQuota,
+} from "../quota/source.js";
+
+const QUOTA_POLL_MS = 180_000;
+const MINI_BAR_W = 18;
+const POPOVER_BAR_W = 222;
 
 const FALLBACK_COLORS = {
   ansi6: "#22a99a",
@@ -33,17 +47,61 @@ const GROUPS = [
   { status: "idle", label: "Ready" },
 ];
 
+function burnTone(pct, t) {
+  if (pct >= 85) return t.ansi1 ?? t.blocked;
+  if (pct >= 65) return t.ansi3 ?? t.accent;
+  return t.ansi2 ?? t.done;
+}
+
+function agoLabel(ts) {
+  if (!ts) return "";
+  const m = Math.floor(Math.max(0, Date.now() - ts) / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  return `${Math.floor(m / 60)}h ago`;
+}
+
 export class Footer {
   init(_given, cx) {
     this.hasConfig = false;
     this.fleetOpen = false;
     this.fleetFocus = cx.focus_handle();
+    this.quotaOpen = false;
+    this.quotaLoading = false;
+    this.quotaFocus = cx.focus_handle();
+    this.quota = loadCachedQuota();
+
     readTextFile(`${appHome()}/mods/better-config/mod.json`)
       .then((raw) => {
         this.hasConfig = raw !== null;
         cx?.notify();
       })
       .catch(() => {});
+
+    if (checking()) return;
+    this.refreshQuota(cx);
+    cx.timer.every(QUOTA_POLL_MS, (cx) => {
+      if (window()?.visible === false) return;
+      this.refreshQuota(cx);
+    });
+  }
+
+  refreshQuota(cx) {
+    if (this.quotaLoading) return;
+    this.quotaLoading = true;
+    cx?.notify();
+    cx.spawn(async (cx) => {
+      try {
+        const next = await readAllQuotas();
+        if (next.claude || next.codex) {
+          this.quota = next;
+          saveCachedQuota(next);
+        }
+      } finally {
+        this.quotaLoading = false;
+        cx.notify();
+      }
+    });
   }
 
   button(id, label, action, t, icons) {
@@ -227,15 +285,19 @@ export class Footer {
     return body.child(scroll);
   }
 
-  fleetTelemetry(t) {
-    if ((findNode(layout(), "sidebar")?.size?.px ?? 268) < 160) return null;
+  fleetTelemetry(t, compact = false) {
     const list = agents();
     if (!list.length) return null;
     const blocked = list.filter((a) => a.status === "blocked").length;
     const working = list.filter((a) => a.status === "working").length;
     const tone = blocked ? t.blocked : working ? t.working : t.dim;
-    const label =
-      blocked && working
+    const label = compact
+      ? blocked
+        ? `${blocked}!`
+        : working
+          ? String(working)
+          : String(list.length)
+      : blocked && working
         ? `${blocked} ATTN · ${working} LIVE`
         : blocked
           ? `${blocked} ATTN`
@@ -252,16 +314,21 @@ export class Footer {
     const trigger = h_flex()
       .id("factory-telemetry")
       .h(22)
-      .px(8)
-      .gap(6)
+      .px(compact ? 7 : 8)
+      .gap(compact ? 5 : 6)
       .flex_none()
       .items_center()
       .rounded(6)
       .bg(this.fleetOpen ? t.selected : t.canvas)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .tooltip("Inspect active fleet")
+      .tooltip(
+        blocked
+          ? `${blocked} agent${blocked === 1 ? "" : "s"} waiting · click to inspect fleet`
+          : `${working} working · ${list.length} total agents`,
+      )
       .on_click((_e, cx) => {
+        this.quotaOpen = false;
         this.fleetOpen = !this.fleetOpen;
         if (this.fleetOpen) this.fleetFocus.focus();
         cx.notify();
@@ -288,10 +355,223 @@ export class Footer {
       .when(this.fleetOpen, (el) => el.content(this.fleetPopoverBody(list, t)));
   }
 
+  quotaWindowRow(label, win, t, now) {
+    if (!win) return null;
+    const mono = settings().font_family ?? "JetBrains Mono";
+    const fillW = win.pct > 0 ? Math.max(3, Math.round((win.pct / 100) * POPOVER_BAR_W)) : 0;
+    const pace = pacePercent(win, now);
+    const reset = formatReset(win.resetsAt, now);
+    return v_flex()
+      .gap(4)
+      .child(
+        h_flex()
+          .items_center()
+          .justify_between()
+          .font_family(mono)
+          .text_size(10)
+          .child(div().text_color(t.muted).child(label))
+          .child(
+            h_flex()
+              .gap(5)
+              .items_center()
+              .child(div().font_semibold().text_color(t.foreground).child(`${win.pct}%`))
+              .when(Boolean(reset), (el) => el.child(div().text_color(t.dim).child(`· ${reset}`))),
+          ),
+      )
+      .child(
+        div()
+          .relative()
+          .w(POPOVER_BAR_W)
+          .h(4)
+          .rounded_full()
+          .bg(withAlpha(t.foreground, "1a"))
+          .when(fillW > 0, (el) =>
+            el.child(div().w(fillW).h(4).rounded_full().bg(burnTone(win.pct, t))),
+          )
+          .when(pace !== null, (el) =>
+            el.child(
+              div()
+                .absolute()
+                .top(-2)
+                .left(Math.min(POPOVER_BAR_W - 2, Math.round((pace / 100) * POPOVER_BAR_W)))
+                .w(1.5)
+                .h(8)
+                .rounded(1)
+                .bg(withAlpha(t.foreground, "88")),
+            ),
+          ),
+      );
+  }
+
+  quotaPopoverBody(providers, t) {
+    const mono = settings().font_family ?? "JetBrains Mono";
+    const now = Date.now();
+    const body = v_flex()
+      .id("quota-popover-body")
+      .w(256)
+      .p(8)
+      .gap(8)
+      .rounded(10)
+      .bg(t.popover)
+      .text_color(t.foreground)
+      .track_focus(this.quotaFocus)
+      .on_key_down((event, cx) => {
+        if (event.key !== "escape") return;
+        cx.stop_propagation();
+        this.quotaOpen = false;
+        cx.notify();
+      });
+
+    body.child(
+      h_flex()
+        .px(2)
+        .items_center()
+        .justify_between()
+        .child(div().text_size(12).font_semibold().text_color(t.foreground).child("Quota & Burn"))
+        .child(
+          h_flex()
+            .gap(6)
+            .items_center()
+            .child(
+              div()
+                .font_family(mono)
+                .text_size(9.5)
+                .text_color(t.dim)
+                .child(agoLabel(this.quota?.updatedAt)),
+            )
+            .child(
+              div()
+                .id("quota-refresh")
+                .size(20)
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(5)
+                .text_color(t.muted)
+                .cursor_pointer()
+                .hover((s) => s.bg(t.hover).text_color(t.foreground))
+                .tooltip("Refresh quota")
+                .on_click((_e, cx) => this.refreshQuota(cx))
+                .child(
+                  this.quotaLoading
+                    ? Icon("refresh", 12).spin(900)
+                    : Icon("refresh", 12),
+                ),
+            ),
+        ),
+    );
+
+    for (const p of providers) {
+      const card = v_flex()
+        .id(`quota-card-${p.key}`)
+        .p(9)
+        .gap(8)
+        .rounded(8)
+        .bg(t.canvas)
+        .child(
+          h_flex()
+            .items_center()
+            .justify_between()
+            .child(div().text_size(11.5).font_semibold().text_color(t.foreground).child(p.name))
+            .when(Boolean(p.plan), (el) =>
+              el.child(div().font_family(mono).text_size(9.5).text_color(t.dim).child(p.plan)),
+            ),
+        );
+      const r5 = this.quotaWindowRow("5h window", p.fiveHour, t, now);
+      const r7 = this.quotaWindowRow("7d weekly", p.sevenDay, t, now);
+      if (r5) card.child(r5);
+      if (r7) card.child(r7);
+      body.child(card);
+    }
+
+    body.child(
+      div()
+        .px(2)
+        .font_family(mono)
+        .text_size(9.5)
+        .text_color(t.dim)
+        .child("│ tick = elapsed window pace"),
+    );
+    return body;
+  }
+
+  quotaGauges(t) {
+    const providers = [this.quota?.claude, this.quota?.codex].filter(Boolean);
+    if (!providers.length) return null;
+    const mono = settings().font_family ?? "JetBrains Mono";
+    const summary = providers
+      .map((p) => {
+        const parts = [];
+        if (p.fiveHour) parts.push(`5h ${p.fiveHour.pct}%`);
+        if (p.sevenDay) parts.push(`7d ${p.sevenDay.pct}%`);
+        return `${p.name} ${parts.join(" · ")}`;
+      })
+      .join("  |  ");
+
+    const trigger = h_flex()
+      .id("quota-pill")
+      .h(22)
+      .px(7)
+      .gap(7)
+      .flex_none()
+      .items_center()
+      .rounded(6)
+      .bg(this.quotaOpen ? t.selected : t.canvas)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover))
+      .tooltip(summary)
+      .on_click((_e, cx) => {
+        this.fleetOpen = false;
+        this.quotaOpen = !this.quotaOpen;
+        if (this.quotaOpen) this.quotaFocus.focus();
+        cx.notify();
+      })
+      .children(
+        providers.map((p) => {
+          const pct = headlinePercent(p) ?? 0;
+          const fillW = pct > 0 ? Math.max(2, Math.round((pct / 100) * MINI_BAR_W)) : 0;
+          return h_flex()
+            .gap(4)
+            .items_center()
+            .child(
+              div()
+                .font_family(mono)
+                .text_size(9.5)
+                .font_medium()
+                .text_color(pct >= 85 ? burnTone(pct, t) : t.muted)
+                .child(p.short),
+            )
+            .child(
+              div()
+                .w(MINI_BAR_W)
+                .h(3)
+                .rounded_full()
+                .bg(withAlpha(t.foreground, "1c"))
+                .when(fillW > 0, (el) =>
+                  el.child(div().w(fillW).h(3).rounded_full().bg(burnTone(pct, t))),
+                ),
+            );
+        }),
+      );
+
+    return Popover.new("quota-popover")
+      .open(this.quotaOpen)
+      .anchor("bottom_left")
+      .track_focus(this.quotaFocus)
+      .on_open_change((open, cx) => {
+        this.quotaOpen = open;
+        cx.notify();
+      })
+      .trigger(trigger)
+      .when(this.quotaOpen, (el) => el.content(this.quotaPopoverBody(providers, t)));
+  }
+
   render() {
     const t = theme();
+    const narrow = (findNode(layout(), "sidebar")?.size?.px ?? 268) < 160;
     const updateDot = updates().app.ready ? [div().size(6).rounded_full().bg(t.accent)] : [];
-    const telemetry = this.fleetTelemetry(t);
+    const gauges = narrow ? null : this.quotaGauges(t);
+    const telemetry = narrow ? null : this.fleetTelemetry(t, Boolean(gauges));
     return h_flex()
       .id("sidebar-footer")
       .size_full()
@@ -314,6 +594,8 @@ export class Footer {
       )
       .child(div().flex_1())
       .when(Boolean(telemetry), (el) => el.child(telemetry))
+      .when(Boolean(telemetry) && Boolean(gauges), (el) => el.child(div().w(3)))
+      .when(Boolean(gauges), (el) => el.child(gauges))
       .child(div().w(4))
       .child(
         this.button("machine", "Add machine", () => run("mod.open", { name: "machine-add" }), t, [

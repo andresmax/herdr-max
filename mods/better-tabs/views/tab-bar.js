@@ -18,6 +18,13 @@ const sheetFill = (t) => {
   return typeof bg === "string" ? (bg.startsWith("#") ? bg : (t[bg] ?? t.background)) : t.background;
 };
 const BAR_PADDING = BAR_HEIGHT - TAB_HEIGHT;
+// herdr-max: the space's own color (Better Sidebar keeps them in shared "space.colors"), so
+// the active tab carries the color of the space it belongs to.
+const SPACE_COLORS = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
+const spaceFill = (space, t) => {
+  const c = (shared("space.colors") ?? {})[space?.id] ?? "ansi6";
+  return c.startsWith("#") ? c : (t[c] ?? SPACE_COLORS[c] ?? t.accent);
+};
 
 const contains = (bounds, point) =>
   bounds &&
@@ -137,6 +144,10 @@ export const tabBarMethods = {
         el.child(div().text_size(10).text_color(t.done).child("✦")),
       )
       .when(tab.active, (el) => el.child(this.closeTabButton(tab)))
+      // herdr-max: a short line in the space's color along the active tab's top.
+      .when(tab.active, (el) =>
+        el.child(div().absolute().top(0).left(13).right(13).h(2).rounded_b(2).bg(spaceFill(space, t))),
+      )
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
         el.child(DropLine(drag.target.after)),
       );

@@ -258,7 +258,8 @@ export const tabBarMethods = {
       .gap(TAB_GAP)
       .on_size_change((size) => this.fitHeight(size))
       .children(tabs.map((tab) => this.tabItem(tab, space, ps, t)))
-      .child(this.newTabButton(tabs));
+      // herdr-max: the + centered on the tabs' line, not sitting on the bar's bottom edge.
+      .child(h_flex().h(TAB_HEIGHT).flex_none().items_center().child(this.newTabButton(tabs)));
   },
 
   // Dropping a tab on the + puts it last.

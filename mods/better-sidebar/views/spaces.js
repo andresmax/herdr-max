@@ -1128,7 +1128,7 @@ export class Spaces {
     const glyphChar = (String(w.name ?? "").match(/[A-Za-z0-9~]/)?.[0] ?? "•").toUpperCase();
     // herdr-max: Settings > Look > Space marks picks a plain color box or one with the space's letter.
     const letter = layoutOptions().space_marks !== "color";
-    if (mission() && !letter)
+    if (!letter)
       return h_flex().size(18).flex_none().items_center().justify_center().tooltip(w.name)
         .child(div().size(10).rounded(3).bg(fill));
     return h_flex()

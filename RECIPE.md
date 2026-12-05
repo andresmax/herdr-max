@@ -13,14 +13,14 @@ Asked to add this repo (`https://github.com/andresmax/herdr-max`) to a Herdr ins
 1. Read `~/.config/herdr-app/AGENTS.md` first. Herdr rewrites it on every start, and it's the truth for this Herdr version.
 2. Tell the person what the mods run before installing anything:
    - Git on each space's machine.
-   - `gh` (Branch PR).
+   - `gh` (Branch PR and Better Sidebar's PR status).
    - `hc` (handing work to agents).
    - `fetch` to `shipd.so`, and a Linear helper that talks to `api.linear.app`.
    - The shipd token lookup: `~/.claude/bin/secret`, or `op read` on a Mac.
 
    Branch PR can merge, comment and resolve threads when the person clicks to. Better Changes can stage and commit. Nothing writes on its own.
 3. Clone the repo anywhere and run `./install.sh`. It needs `rsync`, `python3` and Go 1.23+. It:
-   - copies `layouts/herdr-max.json` and the seven folders in `mods/` into the app home (`$HERDR_APP_HOME`, else `~/.config/herdr-app`), keeping any `settings` already in an installed `mod.json`;
+   - copies `layouts/herdr-max.json` and the eight folders in `mods/` into the app home (`$HERDR_APP_HOME`, else `~/.config/herdr-app`), keeping any `settings` already in an installed `mod.json`;
    - builds `helpers/branch-pr` to `mods/branch-pr/bin/herdr-pr` and `helpers/max-issues` to `mods/max-issues/bin/herdr-linear`, for the machine it runs on;
    - adds the shortcuts from `keys/macos.json` or `keys/linux.json` to `keys.json`, leaving any key the person already uses alone and saying which ones it skipped;
    - runs `herdr-app check` on every mod.
@@ -33,12 +33,13 @@ To update, `git pull` and run `./install.sh` again.
 
 ## What you see
 
-Herdr 0.1.20's default layout (`main`), changed in three places: the tab row is `max-tabs`, the panel holds herdr-max's four panels, and the title is herdr-max. Everything else is Herdr's own: the `chrome` window with no title bar or status row, the rounded `background` sheet, 8px margins, and terminals with 6px and 18px padding.
+Herdr 0.1.20's default look (`main`), with these mods in it. The whole window is `chrome`, with no title bar and no status row. Terminals have 6px and 18px padding.
 
-- **Sidebar, 268px.** Herdr's `sheet-side`: search and the sidebar button on top, one line per space grouped by machine, the Agents list below a draggable divider, and the machine and Settings footer.
-- **Tab row, 46px.** `max-tabs`, a clone of Herdr's `sheet-tabs` whose panel buttons come from its `panels` prop: Files, Changes, PRs and Issues. It remembers the open panel per space, as `sheet-tabs` does.
-- **The sheet.** The active tab's panes, with Herdr's `sheet-pane` headers (title and the folder's git branch), and the panel at its right behind a 1px divider, 368px wide. The panel's mods get `bare: true`, so they draw no frame of their own: no border or rounding, a 32px header at 12.5px and no line under it, as Herdr's Files panel does.
-- **Settings > Look** has `main`'s four options, unchanged: Pane gaps, Sidebar button, Space marks (color dot or lettered square) and Helpers.
+- **Sidebar, 268px.** Herdr's `sheet-side` top block (46px: search and the sidebar button), then Better Sidebar's spaces and agents under Spaces and Agents tabs, and Better Sidebar's 37px footer with Settings, Mod settings and Add machine. The sidebar button folds it to a 44px rail (76px on a Mac), where Better Sidebar draws numbered spaces.
+- **Tab row, 46px.** Better Tabs, with the Files, Changes, PRs and Issues buttons and Better Sidebar's 36px panel toggle at the far right. Neither draws a bottom line.
+- **The sheet.** The active tab's terminals sit in a `background` sheet with 11px corners, 8px clear of the window's right and bottom edges. Pane headers are Better Changes' (32px), so a diff tab shows its file there.
+- **The panel** sits beside the sheet as its own card, 368px plus an 8px gap. Its mods draw their own rounded border, so it stays out of the sheet, where it would show a second frame.
+- **Settings > Look** offers Pane gaps (off, 4, 8 or 12) and Sidebar button (fold to rail or hide), from the layout's `options`.
 
 - **The panel** is a stack showing one view at a time:
 
@@ -67,15 +68,15 @@ On a Linear repo the panel is Branch Issue's Linear view, unchanged: the branch'
 - **Choosing a tile.** The panel opens on the first status with issues, unless the person picked one for that app (remembered per app slug).
 - **Send to agent.** It lists the agents in the space, then Start for each installed agent from `knownAgents()`. A running agent gets the message through `hc send`. A new one starts with `tab.new` and the message as its first prompt, except `agy`, which gets `--prompt-interactive <message>`. The message names the issue, its URL, says to read it with `shipd_get_issue` and work from its Done when list, and says not to push or deploy unless asked.
 - The panel never changes shipd issues.
+- **Folding spaces.** In the Spaces list, the space row's right end, after the PR, holds the fold control: a chevron while the row is hovered, otherwise the tab count when the space is folded and nothing when it's open. The avatar and tree lines keep their places. A folded space shows only its row. Only a click folds a space. A space nobody has opened starts folded unless it's the shown space or its status is working, blocked or done. Once a space is open, whether by hand, by being shown or by an agent starting there, it stays open when you leave it. Each space's state is kept in `localStorage` (`spaces.folded`, id → bool). A blocked agent always opens its space. The chevron stops its press, so it never selects or drags the row.
 
 ## Built from
 
-- `layouts/herdr-max.json`: Herdr 0.1.20's `main` (`cloned_from`) with the three changes above. Node ids are `main`'s (`sidebar`, `sheet-left-margin`, `sheet`, `panel`, `panel-body`), because the sheet mods find nodes by id. The panel stack's children are `files`, `changes`, `pull-requests` and `issues`, the ids the tab buttons name.
-- `mods/max-tabs`: Herdr's `sheet-tabs` 0.1.20 copied, with asset paths renamed and the panel buttons read from `props.panels` (`[{id, label, icon, width}]`; Files and Changes when absent). It doesn't read `workspace.panels`, which is app-wide.
-- `mods/`: five mods vendored from [munza/herdr-mods](https://github.com/munza/herdr-mods) at commit `35425e6` (2026-11-25): Better Files 1.7.0, Better Changes 2.7.0, Better Config 0.4.0, Better Search 0.1.0 and Branch PR 2.6.0. Their briefs are in `recipes/`. Each panel's `views/ui.js` gained the `bare` prop; nothing else changed.
+- `layouts/herdr-max.json`: Herdr 0.1.20's `main` (`cloned_from`), with Better Sidebar in place of `sheet-side`'s lists and footer, Better Tabs in place of `sheet-tabs`, Better Changes as the pane header in place of `sheet-pane`, and the panel moved out of the sheet. Its options keep Pane gaps (minus the panel part) and Sidebar button; Space marks and Helpers are `sheet-side`'s and would do nothing here. The toolbar buttons are `panel` actions with `container: "panel"`, `stack: "panel-body"`, and Better Tabs' `rememberPanels` keeps each space's panel. The Issues button's icon is `mods/max-issues/icons/issue.svg`.
+- `mods/`: seven mods vendored from [munza/herdr-mods](https://github.com/munza/herdr-mods) at commit `35425e6` (2026-11-25): Better Files 1.7.0, Better Changes 2.7.0, Better Sidebar 3.10.0, Better Tabs 3.3.0, Better Config 0.4.0, Better Search 0.1.0 and Branch PR 2.6.0. Their briefs are in `recipes/`. All are unchanged except Better Sidebar's `views/spaces.js` (see Folding spaces), and the bottom line dropped from Better Tabs' bar and Better Sidebar's panel toggle.
 - `mods/max-issues`: Branch Issue 2.5.0 forked. `shipd/source.js` has the tracker choice, token and reads; `shipd/panel.js` has the shipd views and handoff; `main.js` routes per repo; `linear/reads.js` adds the per-repo key. The GitHub Issues mode is gone. `recipes/branch-issue.md` describes the Linear half.
 - `helpers/branch-pr` and `helpers/max-issues`: upstream's Go helpers, no dependencies, built by `install.sh`.
-- `keys/`: the mods' shortcuts. On a Mac: Cmd-Shift-E files, Cmd-Shift-B panel toggle (Herdr's `layout.toggle:panel`), Cmd-Alt-, mod settings, Cmd-Alt-P search. On Linux they're Ctrl-Alt-E, -B, -, and -P, because Hyprland and most Linux desktops take Super.
+- `keys/`: the mods' shortcuts. On a Mac: Cmd-Shift-E files, Cmd-Shift-B panel toggle, Cmd-Alt-, mod settings, Cmd-Alt-P search. On Linux they're Ctrl-Alt-E, -B, -, and -P, because Hyprland and most Linux desktops take Super.
 
 ## Watch out
 
@@ -88,7 +89,7 @@ On a Linear repo the panel is Branch Issue's Linear view, unchanged: the branch'
 
 ## Done when
 
-- `herdr-app check` passes for all seven mods, and the layout shows with all four panel buttons and their icons.
+- `herdr-app check` passes for all eight mods, and the layout shows with all four panel buttons and their icons.
 - Each button opens its panel; PRs shows real data or says what's missing about `gh`.
 - In a shipd repo, Issues shows "shipd · <app>", the five tiles match the app's open counts in shipd, and a tile click lists that status.
 - Opening an issue shows its Done when list, and Send to agent → a running agent delivers the message to it.

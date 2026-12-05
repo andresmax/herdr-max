@@ -3,11 +3,7 @@
 // Herdr commands. Components return ordinary elements, so callers can chain.
 import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, Popover, Textarea } from "gpui-base";
-import { theme, settings, props } from "herdr";
-
-// herdr-max: with `bare: true` in its block props the panel sits inside the layout's sheet,
-// as Herdr's own Files panel does: no frame, a 32px header, no line under it.
-const bare = () => props()?.bare === true;
+import { theme, settings } from "herdr";
 import { fileIcon, isLight } from "../file-icons.js";
 
 // Plain px: Herdr scales a mod's sizes by zoom itself.
@@ -76,18 +72,19 @@ export function Panel({ id, framed = true }) {
     .bg(t.background)
     .text_color(t.foreground)
     .text_size(TEXT.body)
-    .when(framed && !bare(), (el) => el.rounded(RADIUS.panel).border_1().border_color(t.border));
+    .when(framed, (el) => el.rounded(RADIUS.panel).border_1().border_color(t.border));
 }
 
 export function PanelHeader() {
   const t = theme();
   return h_flex()
-    .h(bare() ? 32 : SIZE.header)
+    .h(SIZE.header)
     .flex_none()
     .px(14)
     .gap(8)
     .items_center()
-    .when(!bare(), (el) => el.border_b(1).border_color(t.border));
+    .border_b(1)
+    .border_color(t.border);
 }
 
 // A row matching Herdr's pane header, for a layout that doesn't use ours.

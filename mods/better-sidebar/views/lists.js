@@ -112,7 +112,7 @@ export class Lists {
       h_flex()
         .id(`lists-tab-${id}`)
         .px(10)
-        .h(24)
+        .h(26)
         .gap(5)
         .justify_center()
         .items_center()
@@ -128,11 +128,13 @@ export class Lists {
         // The count badge the group headers use.
         .when(count !== null, (el) => el.child(Badge(count)));
     return h_flex()
-      .px(8)
-      .pt(6)
-      .pb(6)
-      .mb(4)
-      // herdr-max: no line under Spaces and Agents, as in Herdr's sidebar.
+      .pl(9.5) // herdr-max: the pills' left edge on the search box's
+      .pr(8)
+      // herdr-max: no line under Spaces and Agents, as in Herdr's sidebar, and room to
+      // breathe between the search box above and the list below.
+      .pt(12)
+      .pb(8)
+      .mb(8)
       .flex_none()
       .gap(6)
       .items_center()

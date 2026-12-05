@@ -58,6 +58,19 @@
                 }
               }
             }
+          },
+          "panel": {
+            "background": "background",
+            "corners": {
+              "radii": [
+                11,
+                11,
+                11,
+                11
+              ],
+              "outside": "chrome"
+            },
+            "padding": 0
           }
         },
         "8": {
@@ -87,6 +100,19 @@
                 }
               }
             }
+          },
+          "panel": {
+            "background": "background",
+            "corners": {
+              "radii": [
+                11,
+                11,
+                11,
+                11
+              ],
+              "outside": "chrome"
+            },
+            "padding": 0
           }
         },
         "12": {
@@ -116,6 +142,19 @@
                 }
               }
             }
+          },
+          "panel": {
+            "background": "background",
+            "corners": {
+              "radii": [
+                11,
+                11,
+                11,
+                11
+              ],
+              "outside": "chrome"
+            },
+            "padding": 0
           }
         }
       }
@@ -133,6 +172,38 @@
         {
           "value": "hide",
           "label": "Hide"
+        }
+      ]
+    },
+    "space_marks": {
+      "kind": "choice",
+      "label": "Space marks",
+      "description": "How spaces are marked in the sidebar.",
+      "default": "color",
+      "choices": [
+        {
+          "value": "color",
+          "label": "Color"
+        },
+        {
+          "value": "letter",
+          "label": "Letter"
+        }
+      ]
+    },
+    "helpers": {
+      "kind": "choice",
+      "label": "Helpers",
+      "description": "How an agent's helpers start in the agents list. Your own folds are kept.",
+      "default": "show",
+      "choices": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "folded",
+          "label": "Folded"
         }
       ]
     }
@@ -174,25 +245,54 @@
         },
         {
           "id": "sidebar-lists",
-          "type": "block",
-          "min": 90,
-          "content": {
-            "mod": "better-sidebar",
-            "props": {
-              "view": "lists"
+          "type": "column",
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          },
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 90,
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "spaces"
+                }
+              }
+            },
+            {
+              "id": "agents",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 90,
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "agents"
+                }
+              }
             }
-          }
+          ]
         },
         {
           "id": "sidebar-footer",
           "type": "block",
           "size": {
-            "px": 37
+            "px": 32
           },
           "content": {
-            "mod": "better-sidebar",
+            "mod": "sheet-side",
             "props": {
-              "view": "footer"
+              "part": "foot"
             }
           }
         }
@@ -204,94 +304,43 @@
       "resizable": false,
       "children": [
         {
-          "id": "tabs-row",
-          "type": "row",
+          "id": "tabs",
+          "type": "block",
           "size": {
             "px": 46
           },
-          "children": [
-            {
-              "id": "tabs",
-              "type": "block",
-              "content": {
-                "mod": "better-tabs",
-                "props": {
-                  "rememberPanels": {
-                    "container": "panel",
-                    "stack": "panel-body"
-                  },
-                  "buttons": [
-                    {
-                      "id": "files",
-                      "label": "Files",
-                      "icon": "file",
-                      "group": "panels",
-                      "action": {
-                        "type": "panel",
-                        "container": "panel",
-                        "stack": "panel-body",
-                        "target": "files"
-                      }
-                    },
-                    {
-                      "id": "changes",
-                      "label": "Changes",
-                      "icon": "changes",
-                      "group": "panels",
-                      "action": {
-                        "type": "panel",
-                        "container": "panel",
-                        "stack": "panel-body",
-                        "target": "changes"
-                      }
-                    },
-                    {
-                      "id": "prs",
-                      "label": "PRs",
-                      "icon": "mods/branch-pr/icons/pull-request.svg",
-                      "group": "panels",
-                      "action": {
-                        "type": "panel",
-                        "container": "panel",
-                        "stack": "panel-body",
-                        "target": "pull-requests"
-                      }
-                    },
-                    {
-                      "id": "issues",
-                      "label": "Issues",
-                      "icon": "mods/max-issues/icons/issue.svg",
-                      "group": "panels",
-                      "action": {
-                        "type": "panel",
-                        "container": "panel",
-                        "stack": "panel-body",
-                        "target": "issues"
-                      }
-                    }
-                  ]
+          "window_drag": true,
+          "content": {
+            "mod": "max-tabs",
+            "props": {
+              "panels": [
+                {
+                  "id": "files",
+                  "label": "Files",
+                  "icon": "mods/files/file.svg",
+                  "width": 64
+                },
+                {
+                  "id": "changes",
+                  "label": "Changes",
+                  "icon": "mods/changes/changes.svg",
+                  "width": 86
+                },
+                {
+                  "id": "pull-requests",
+                  "label": "PRs",
+                  "icon": "mods/branch-pr/icons/pull-request.svg",
+                  "width": 60
+                },
+                {
+                  "id": "issues",
+                  "label": "Issues",
+                  "icon": "mods/max-issues/icons/issue.svg",
+                  "width": 72
                 }
-              },
-              "size": {
-                "weight": 1
-              },
-              "window_drag": true
-            },
-            {
-              "id": "panel-toggle",
-              "type": "block",
-              "size": {
-                "px": 36
-              },
-              "content": {
-                "mod": "better-sidebar",
-                "props": {
-                  "view": "panel-toggle"
-                }
-              },
-              "window_drag": true
+              ]
             }
-          ]
+          }
         },
         {
           "id": "work-body",
@@ -343,73 +392,82 @@
                       "lone": true,
                       "header": {
                         "content": {
-                          "mod": "better-changes"
+                          "mod": "sheet-pane"
                         },
                         "program_background": true,
                         "height": 32
                       }
                     }
                   }
+                },
+                {
+                  "id": "panel",
+                  "type": "column",
+                  "hidden": true,
+                  "size": {
+                    "px": 368
+                  },
+                  "min": 280,
+                  "max": 900,
+                  "children": [
+                    {
+                      "id": "panel-body",
+                      "type": "stack",
+                      "active": "files",
+                      "children": [
+                        {
+                          "id": "files",
+                          "type": "block",
+                          "content": {
+                            "mod": "better-files",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "changes",
+                          "type": "block",
+                          "content": {
+                            "mod": "better-changes",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "pull-requests",
+                          "type": "block",
+                          "content": {
+                            "mod": "branch-pr",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "issues",
+                          "type": "block",
+                          "content": {
+                            "mod": "max-issues",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "padding": [
+                    1,
+                    0
+                  ]
                 }
               ],
               "divider": {
                 "width": 1,
                 "color": "border"
               }
-            },
-            {
-              "id": "panel",
-              "type": "row",
-              "children": [
-                {
-                  "id": "panel-gap",
-                  "type": "row",
-                  "size": {
-                    "px": 8
-                  },
-                  "children": []
-                },
-                {
-                  "id": "panel-body",
-                  "type": "stack",
-                  "children": [
-                    {
-                      "id": "files",
-                      "type": "block",
-                      "content": {
-                        "mod": "better-files"
-                      }
-                    },
-                    {
-                      "id": "changes",
-                      "type": "block",
-                      "content": {
-                        "mod": "better-changes"
-                      }
-                    },
-                    {
-                      "id": "pull-requests",
-                      "type": "block",
-                      "content": {
-                        "mod": "branch-pr"
-                      }
-                    },
-                    {
-                      "id": "issues",
-                      "type": "block",
-                      "content": {
-                        "mod": "max-issues"
-                      }
-                    }
-                  ],
-                  "active": "changes"
-                }
-              ],
-              "size": {
-                "px": 376
-              },
-              "min": 288,
-              "max": 908
             },
             {
               "id": "sheet-right-margin",

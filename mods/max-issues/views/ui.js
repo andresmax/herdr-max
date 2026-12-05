@@ -3,7 +3,11 @@
 // callbacks out. Components return ordinary elements, so callers can chain.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Popover, Input, Textarea, TextView } from "gpui-base";
-import { theme, settings } from "herdr";
+import { theme, settings, props } from "herdr";
+
+// herdr-max: with `bare: true` in its block props the panel sits inside the layout's sheet,
+// as Herdr's own Files panel does: no frame, a 32px header, no line under it.
+const bare = () => props()?.bare === true;
 
 // Plain px: Herdr scales a mod's sizes by zoom itself.
 export const TEXT = { badge: 10, caption: 11, small: 12, tab: 12.8, body: 13 };
@@ -39,14 +43,13 @@ export function Panel({ id }) {
     .bg(t.background)
     .text_color(t.foreground)
     .text_size(TEXT.body)
-    .rounded(10)
-    .border_1()
-    .border_color(t.border);
+    .when(!bare(), (el) => el.rounded(10).border_1().border_color(t.border));
 }
 
 export function PanelHeader() {
   const t = theme();
-  return h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border);
+  return h_flex().h(bare() ? 32 : 42).flex_none().px(14).gap(8).items_center()
+    .when(!bare(), (el) => el.border_b(1).border_color(t.border));
 }
 
 function Badge(text) {

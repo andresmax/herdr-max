@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs herdr-max into Herdr: the layout, its eight mods, both Go helpers built for this
+# Installs herdr-max into Herdr: the layout, its seven mods, both Go helpers built for this
 # machine, and the mods' shortcuts. Run it again after a pull; it updates in place.
 # - Settings you changed in a mod (Better Config writes them into its mod.json) are kept.
 # - Shortcuts are added to your keys.json; a key you already use is left alone and reported.
@@ -45,11 +45,13 @@ path, ours = sys.argv[1], json.load(open(sys.argv[2]))
 if not os.path.exists(path):
     print(f"No {path}: Herdr uses its defaults. Add these keys yourself if you want them: {sys.argv[2]}")
     sys.exit()
+# Bindings an older herdr-max added, for mods it no longer ships: ours replace them.
+RETIRED = {"better-sidebar.toggle-panel"}
 keys = json.load(open(path)); added, skipped = [], []
 for section, binds in ours.items():
     have = keys.setdefault(section, {})
     for key, action in binds.items():
-        if key not in have: have[key] = action; added.append(key)
+        if key not in have or have[key] in RETIRED: have[key] = action; added.append(key)
         elif have[key] != action: skipped.append(f"{key} (already {have[key]})")
 if added:
     open(path, "w").write(json.dumps(keys, indent=2, ensure_ascii=False) + "\n")

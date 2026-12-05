@@ -9,8 +9,9 @@ Go helper in helpers/branch-pr and their recipes in recipes/. Herdr Mods adapts 
 icons from Herdr Desktop (https://github.com/herdrdev/herdr-app), Apache License 2.0.
 
 Modified: Better Sidebar's spaces view (views/spaces.js) can fold a space to its own row,
-with a chevron and a tab count. Spaces with nothing running start folded. The other six
-mods are unchanged.
+with a hover chevron and a tab count. Spaces with nothing running start folded.
+Better Tabs' bar (views/tab-bar.js) and Better Sidebar's panel toggle
+(views/panel-toggle.js) no longer draw a bottom line. The other five mods are unchanged.
 
 mods/max-issues is a modified version of Branch Issue 2.5.0 from Herdr Mods. Changes:
 the issue tracker is chosen per repository; shipd is the default source (shipd/); the

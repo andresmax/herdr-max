@@ -33,10 +33,14 @@ To update, `git pull` and run `./install.sh` again.
 
 ## What you see
 
-A row filling the window, with no title bar, `canvas` behind and 1px `border` dividers. Terminals have 14px and 12px padding.
+Herdr 0.1.20's default look (`main`), with these mods in it. The whole window is `chrome`, with no title bar and no status row. Terminals have 6px and 18px padding.
 
-- **Sidebar, 268px.** Herdr's `workspace-chrome` brand block (46px), Better Sidebar's spaces and agents under Spaces and Agents tabs, and Better Sidebar's 37px footer with Settings, Mod settings and Add machine.
-- **Work area.** Better Tabs across the top (42px), with the Files, Changes, PRs and Issues buttons and Better Sidebar's 36px panel toggle at the far right. The active tab's terminals sit in the middle, with a 368px panel on the right, and Herdr's `workspace-status` row (28px) runs along the bottom.
+- **Sidebar, 268px.** Herdr's `sheet-side` top block (46px: search and the sidebar button), then Better Sidebar's spaces and agents under Spaces and Agents tabs, and Better Sidebar's 37px footer with Settings, Mod settings and Add machine. The sidebar button folds it to a 44px rail (76px on a Mac), where Better Sidebar draws numbered spaces.
+- **Tab row, 46px.** Better Tabs, with the Files, Changes, PRs and Issues buttons and Better Sidebar's 36px panel toggle at the far right. Neither draws a bottom line.
+- **The sheet.** The active tab's terminals sit in a `background` sheet with 11px corners, 8px clear of the window's right and bottom edges. Pane headers are Better Changes' (32px), so a diff tab shows its file there.
+- **The panel** sits beside the sheet as its own card, 368px plus an 8px gap. Its mods draw their own rounded border, so it stays out of the sheet, where it would show a second frame.
+- **Settings > Look** offers Pane gaps (off, 4, 8 or 12) and Sidebar button (fold to rail or hide), from the layout's `options`.
+
 - **The panel** is a stack showing one view at a time:
 
 | Button | Mod | For |
@@ -68,8 +72,8 @@ On a Linear repo the panel is Branch Issue's Linear view, unchanged: the branch'
 
 ## Built from
 
-- `layouts/herdr-max.json`: Herdr's `main` cloned (`cloned_from`), the tree above. The toolbar buttons are `panel` actions with `container: "panel"`, `stack: "panel-body"`, and Better Tabs' `rememberPanels` keeps each space's panel. The Issues button's icon is `mods/max-issues/icons/issue.svg`.
-- `mods/`: seven mods vendored from [munza/herdr-mods](https://github.com/munza/herdr-mods) at commit `35425e6` (2026-11-25): Better Files 1.7.0, Better Changes 2.7.0, Better Sidebar 3.10.0, Better Tabs 3.3.0, Better Config 0.4.0, Better Search 0.1.0 and Branch PR 2.6.0. Their briefs are in `recipes/`. All are unchanged except Better Sidebar's `views/spaces.js` (see Folding spaces).
+- `layouts/herdr-max.json`: Herdr 0.1.20's `main` (`cloned_from`), with Better Sidebar in place of `sheet-side`'s lists and footer, Better Tabs in place of `sheet-tabs`, Better Changes as the pane header in place of `sheet-pane`, and the panel moved out of the sheet. Its options keep Pane gaps (minus the panel part) and Sidebar button; Space marks and Helpers are `sheet-side`'s and would do nothing here. The toolbar buttons are `panel` actions with `container: "panel"`, `stack: "panel-body"`, and Better Tabs' `rememberPanels` keeps each space's panel. The Issues button's icon is `mods/max-issues/icons/issue.svg`.
+- `mods/`: seven mods vendored from [munza/herdr-mods](https://github.com/munza/herdr-mods) at commit `35425e6` (2026-11-25): Better Files 1.7.0, Better Changes 2.7.0, Better Sidebar 3.10.0, Better Tabs 3.3.0, Better Config 0.4.0, Better Search 0.1.0 and Branch PR 2.6.0. Their briefs are in `recipes/`. All are unchanged except Better Sidebar's `views/spaces.js` (see Folding spaces), and the bottom line dropped from Better Tabs' bar and Better Sidebar's panel toggle.
 - `mods/max-issues`: Branch Issue 2.5.0 forked. `shipd/source.js` has the tracker choice, token and reads; `shipd/panel.js` has the shipd views and handoff; `main.js` routes per repo; `linear/reads.js` adds the per-repo key. The GitHub Issues mode is gone. `recipes/branch-issue.md` describes the Linear half.
 - `helpers/branch-pr` and `helpers/max-issues`: upstream's Go helpers, no dependencies, built by `install.sh`.
 - `keys/`: the mods' shortcuts. On a Mac: Cmd-Shift-E files, Cmd-Shift-B panel toggle, Cmd-Alt-, mod settings, Cmd-Alt-P search. On Linux they're Ctrl-Alt-E, -B, -, and -P, because Hyprland and most Linux desktops take Super.

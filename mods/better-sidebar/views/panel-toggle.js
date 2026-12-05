@@ -31,9 +31,8 @@ export class PanelToggle {
       .pr(10)
       .items_center()
       .justify_end()
-      .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border);
+      // herdr-max: no bottom line; the sheet below has its own edge.
+      .bg(t.chrome);
     if (!panel) return bar;
     return bar.child(
       IconButton({

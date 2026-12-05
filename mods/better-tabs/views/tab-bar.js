@@ -199,8 +199,7 @@ export const tabBarMethods = {
       .gap(TAB_GAP)
       .items_start()
       .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border)
+      // herdr-max: no bottom line; the sheet below has its own edge.
       .on_size_change((size, cx) => {
         if (this.width !== size.width) {
           this.width = size.width;

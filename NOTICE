@@ -1,0 +1,16 @@
+herdr-max
+Copyright 2026 Andres Max
+
+This distribution includes mods from Herdr Mods (https://github.com/munza/herdr-mods),
+Copyright 2026 Tawsif Aqib, licensed under the Apache License, Version 2.0, at commit
+35425e69d48523e8d90cfb7611524b0af8827e24: Better Files, Better Changes, Better Sidebar,
+Better Tabs, Better Config, Better Search and Branch PR, unchanged, with the Branch PR
+Go helper in helpers/branch-pr and their recipes in recipes/. Herdr Mods adapts code and
+icons from Herdr Desktop (https://github.com/herdrdev/herdr-app), Apache License 2.0.
+
+mods/max-issues is a modified version of Branch Issue 2.5.0 from Herdr Mods. Changes:
+the issue tracker is chosen per repository; shipd is the default source (shipd/); the
+GitHub Issues mode is removed; Linear can read a per-repository key from 1Password.
+The Linear views, actions and the Go helper in helpers/max-issues are upstream's.
+
+layouts/herdr-max.json is based on the Estro layout from Herdr Mods.

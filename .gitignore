@@ -1,0 +1,4 @@
+mods/herdr-max/bin/
+*.d.ts
+jsconfig.json
+.DS_Store

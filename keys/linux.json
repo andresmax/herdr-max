@@ -1,0 +1,8 @@
+{
+  "global": {
+    "ctrl-alt-e": "better-files.focus",
+    "ctrl-alt-b": "better-sidebar.toggle-panel",
+    "ctrl-alt-,": "mod.open:better-config",
+    "ctrl-alt-p": "mod.open:better-search"
+  }
+}

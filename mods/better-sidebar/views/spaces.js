@@ -552,7 +552,8 @@ export class Spaces {
         ...Object.keys(this.reconnecting),
       ]),
     ].sort();
-    if (!remote.length) {
+    // herdr-max: the lists view always draws this computer's row, which holds sort and New space.
+    if (!remote.length && !this.machineActions) {
       return this.machineLoading(null) && !rows.length
         ? [this.loadingRow(null, t, collapsed)]
         : rows.flatMap(draw);
@@ -729,6 +730,7 @@ export class Spaces {
       .h(26)
       .flex_none()
       .px(collapsed ? 2 : 8)
+      .when(!collapsed && this.machineActions, (el) => el.pr(0).rounded(6)) // herdr-max
       .gap(7)
       .items_center()
       .text_size(TEXT.caption)
@@ -749,7 +751,7 @@ export class Spaces {
     return head
       .child(
         div()
-          .flex_1()
+          .min_w(0)
           .truncate()
           .child(m ?? "This computer"),
       )
@@ -797,29 +799,27 @@ export class Spaces {
             .child("⚠"),
         ),
       )
+      // herdr-max: the status dot beside the name, then on the right the sort (first row
+      // only) and New space on this machine; a chevron only while the machine is folded.
+      .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
+      .child(div().flex_1())
+      // Its own click stops here, so opening the menu never folds the machine.
+      .when(this.machineActions && !m, (el) =>
+        el.child(div().id("machine-sort").on_click((_e, cx) => cx.stop_propagation()).child(this.sortMenu())))
       .when(connected, (el) => el.child(this.machineAddButton(m, t)))
-      .child(
-        div()
-          .size(6)
-          .rounded(3)
-          .flex_none()
-          .bg(connected ? t.ansi2 : t.dim),
-      )
-      .child(Icon(`chevron-${this.folded.has(m) ? "right" : "down"}`, 11));
+      .when(this.folded.has(m), (el) => el.child(Icon("chevron-right", 11)));
   }
 
+  // herdr-max: the header's IconButton, as New space in the tab bar was.
   machineAddButton(m, t) {
-    return div()
-      .id(`machine-add-${m ?? "local"}`)
-      .flex_none()
-      .px(4)
-      .rounded(4)
-      .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        run("space.new", { machine: m ?? "" });
-      })
-      .child("+");
+    return IconButton({
+      id: `machine-add-${m ?? "local"}`,
+      icon: "plus",
+      label: m ? `New space on ${m}` : "New space",
+      iconSize: 14,
+      muted: true,
+      onClick: () => run("space.new", { machine: m ?? "" }),
+    });
   }
 
   // ── Branch and PR descriptions ───────────────────────────────────────────

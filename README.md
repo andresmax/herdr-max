@@ -1,6 +1,8 @@
 # herdr-max
 
-My [Herdr](https://herdr.dev) setup: a layout for directing agents, with spaces and agents on the left, the session in the middle, and a panel on the right for Files, Changes, PRs and Issues. Issues shows the current repo's [shipd](https://shipd.so) issues, or Linear for repos that opt in.
+My [Herdr](https://herdr.dev) setup: a layout for directing agents, with spaces and agents on the left, the session in the middle, and a panel on the right for Files, Changes, PRs and Issues. Issues shows the current repo's [shipd](https://shipd.so) issues (with one-click worktree launch), or Linear for repos that opt in.
+
+Ships a built-in warm default theme (`themes/herdr-max.json`) and automatically follows your live [Omarchy](https://omarchy.org) theme when `~/.config/herdr-app/themes/omarchy.json` is present.
 
 ![herdr-max](preview.png)
 
@@ -36,12 +38,12 @@ git config herdr.linear-key "op://<vault>/<item>/credential"
 
 | Panel | Mod | From |
 | --- | --- | --- |
-| Spaces, agents, footer, panel toggle | `better-sidebar` | munza/herdr-mods |
-| Tabs and toolbar | `better-tabs` | munza/herdr-mods |
+| Search row, spaces, agents, fleet popover footer, panel toggle | `better-sidebar` | munza/herdr-mods |
+| Tabs and pure-type toolbar with live count chips | `better-tabs` | munza/herdr-mods |
 | Files | `better-files` | munza/herdr-mods |
 | Changes | `better-changes` | munza/herdr-mods |
 | PRs | `branch-pr` | munza/herdr-mods |
-| Issues | `max-issues` | fork of Branch Issue |
+| Issues (shipd + one-click worktree launch, or Linear) | `max-issues` | fork of Branch Issue |
 | Mod settings dialog | `better-config` | munza/herdr-mods |
 | Search popup | `better-search` | munza/herdr-mods |
 

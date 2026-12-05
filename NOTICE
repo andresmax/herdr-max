@@ -19,6 +19,10 @@ Modified, each change marked "herdr-max:" in the code:
   the panel frame.
 - Better Changes, Branch PR, Better Config and Better Search: tab-like controls take one
   pill style (no border, `selected` when chosen).
+- Mission control look: Better Sidebar adds views/look.js (the Look option's theme
+  switch) and views/telemetry.js (the strip under the terminals and the blocked alert),
+  and its agents and spaces views, Better Files' tree and max-issues' shipd panel take
+  Mission control styling. themes/mission-control.json is herdr-max's own.
 
 mods/max-issues is a modified version of Branch Issue 2.5.0 from Herdr Mods. Changes:
 the issue tracker is chosen per repository; shipd is the default source (shipd/); the

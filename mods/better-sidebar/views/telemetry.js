@@ -5,7 +5,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, layout, run, settings, theme } from "herdr";
 import { findNode } from "./find-node.js";
-import { mission } from "./look.js";
+import { hasLook, mission } from "./look.js";
 
 const mono = () => settings().font_family ?? "JetBrains Mono";
 const blockedAgents = () => agents().filter((a) => a.status === "blocked");
@@ -14,6 +14,7 @@ const nameOf = (a) => String(a.program?.name ?? a.tab_name ?? "agent").toUpperCa
 // The alert shows only in Mission control and only while an agent is blocked.
 // A layout option can't say "while", so this view moves it.
 export function syncAlert() {
+  if (!hasLook()) return;
   const node = findNode(layout(), "blocked-alert");
   if (!node) return;
   const want = mission() && blockedAgents().length > 0;

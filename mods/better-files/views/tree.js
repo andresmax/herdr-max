@@ -1,7 +1,7 @@
 // The sidebar: the folder tree, and the box for a prompt to an agent.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { openOverlay, shared, theme, window } from "herdr";
+import { layoutOptions, openOverlay, settings, shared, theme, window } from "herdr";
 import { openFolderLabel } from "../files/shell.js";
 import { baseName, holdsChange, markKey, TOTAL_ROWS } from "../files/model.js";
 import { viewerEntries } from "../actions/open.js";
@@ -219,7 +219,10 @@ export const treeMethods = {
             .min_w(0)
             .gap(6)
             .items_center()
-            .child(div().flex_none().font_medium().child("Files"))
+            .child(layoutOptions().look === "mission"
+              // herdr-max: Mission control's caps title, as the Issues header.
+              ? div().flex_none().font_family(settings().font_family ?? "JetBrains Mono").text_size(10.5).text_color(t.muted).child("FILES")
+              : div().flex_none().font_medium().child("Files"))
             .when(Boolean(folderLabel(this.root)), (el) => el.child(Badge(folderLabel(this.root)))),
         )
         .when(Boolean(this.root && !this.on), (el) => el.child(this.folderMenu(t)))

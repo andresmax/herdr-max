@@ -8,6 +8,22 @@
   "theme": "herdr-max",
   "type": "row",
   "options": {
+    "look": {
+      "kind": "choice",
+      "label": "Look",
+      "description": "Atelier follows your Omarchy colors. Mission control is a dark telemetry look.",
+      "default": "atelier",
+      "choices": [
+        {
+          "value": "atelier",
+          "label": "Atelier"
+        },
+        {
+          "value": "mission",
+          "label": "Mission control"
+        }
+      ]
+    },
     "pane_gaps": {
       "kind": "choice",
       "label": "Pane gaps",

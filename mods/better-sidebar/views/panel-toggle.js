@@ -4,6 +4,7 @@ import { h_flex } from "gpui-base";
 import { theme, run, props, layout, nextCommand } from "herdr";
 import { findNode } from "./find-node.js";
 import { IconButton } from "./ui.js";
+import { syncLook } from "./look.js";
 
 export class PanelToggle {
   init(_props, cx) {
@@ -23,6 +24,7 @@ export class PanelToggle {
   }
 
   render() {
+    syncLook(); // herdr-max
     const t = theme();
     const panel = this.panel();
     const bar = h_flex()

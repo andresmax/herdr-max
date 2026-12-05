@@ -37,6 +37,7 @@ build branch-pr branch-pr herdr-pr
 build max-issues max-issues herdr-linear
 
 cp themes/herdr-max.json "$home/themes/herdr-max.json"
+cp themes/mission-control.json "$home/themes/mission-control.json"
 cp layouts/herdr-max.json "$home/layouts/herdr-max.json"
 # Pull live colors from Omarchy when its generated theme is present; keep the built-in Atelier default otherwise.
 if [ -f "$home/themes/omarchy.json" ]; then

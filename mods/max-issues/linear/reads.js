@@ -10,6 +10,11 @@ export const readMethods = {
   async api(request, sp = this.sp) {
     const helper = `${appHome()}/mods/max-issues/bin/herdr-linear`;
     const cwd = sp?.machine ? undefined : sp?.folder;
+    // Only a 1Password reference: a key written into .git/config itself is never passed on.
+    if (this.linearKey && !this.linearKey.startsWith("op://"))
+      throw new Error(
+        "herdr.linear-key holds the key itself. Store the key in 1Password, then run git config herdr.linear-key op://<vault>/<item>/credential",
+      );
     // A repo's own 1Password item (git config herdr.linear-key), read through the cached
     // `secret` helper into the helper's environment only. Without one, the helper's own lookup.
     const result = this.linearKey

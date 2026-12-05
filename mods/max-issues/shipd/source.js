@@ -19,10 +19,13 @@ export async function repoConfig(sp) {
     for (const line of (r.code === 0 ? r.stdout : "").split("\n")) {
       const [name, ...rest] = line.trim().split(/\s+/);
       const value = rest.join(" ");
-      if (name === "herdr.issues" && value === "linear") config.provider = "linear";
+      if (name === "herdr.issues") config.issues = value;
       if (name === "herdr.linear-key") config.linearKey = value;
     }
   } catch {}
+  // A Linear key alone opts the repo in; `herdr.issues shipd` keeps it on shipd anyway.
+  if (config.issues === "linear" || (config.linearKey && config.issues !== "shipd")) config.provider = "linear";
+  delete config.issues;
   return config;
 }
 

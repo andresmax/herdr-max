@@ -835,13 +835,28 @@ export class Spaces {
   branchName(g, name, t) {
     const branch = g?.branch === "(detached)" ? "detached" : (g?.branch ?? "detached");
     const shown = g && !USUAL_BRANCHES.has(branch) && branch !== name;
-    return div()
+    // herdr-max: the branch in a quiet pill right after the name, then the rest of the row free.
+    return h_flex()
       .flex_1()
       .min_w(0)
-      .truncate()
-      .text_size(TEXT.caption)
-      .text_color(t.dim)
-      .when(shown, (el) => el.tooltip(branch).child(branch));
+      .when(shown, (el) =>
+        el.child(
+          div()
+            .min_w(0)
+            .max_w(150)
+            .truncate()
+            .px(6)
+            .h(18)
+            .flex()
+            .items_center()
+            .rounded(5)
+            .bg(withAlpha(t.foreground, "10"))
+            .text_size(TEXT.badge + 0.5)
+            .text_color(t.muted)
+            .tooltip(branch)
+            .child(branch),
+        ),
+      );
   }
 
   // At the right: the checkout's pull request, and ahead/behind on the selected space.
@@ -932,6 +947,8 @@ export class Spaces {
           .id(`space-pr-${w.id}-${pr.repository}-${pr.number}`)
           .gap(3)
           .items_center()
+          // herdr-max: a pill tinted with the PR's state color.
+          .when(!compact, (el) => el.px(5).h(18).rounded(5).bg(withAlpha(status.color, "22")))
           .text_color(status.color)
           .tooltip(`${pr.repository}#${pr.number} · ${status.label}\n${pr.title}`)
           .child(Icon(`${status.icon}`).size(13).flex_none())
@@ -1115,7 +1132,7 @@ export class Spaces {
       .when(Boolean(tree), (el) => el.when(!this.under, (e) => e.pl(22)).child(Icon("branch", 13).text_color(t.dim)))
       .when(!tree, (el) => el.child(this.avatar(w, t)))
       .child(
-        div().flex_initial().min_w(48).truncate().tooltip(w.name).text_color(t.foreground).child(w.name),
+        div().flex_none().max_w(160).truncate().tooltip(w.name).text_color(t.foreground).child(w.name),
       )
       .child(this.branchName(g, w.name, t))
       .child(this.gitTail(g, w.active, t, w))

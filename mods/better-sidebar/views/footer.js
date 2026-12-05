@@ -142,7 +142,7 @@ export class Footer {
 
   statusGlyph(status, t) {
     if (status === "working")
-      return Icon("astrolabe", 13).flex_none().text_color(t.working).spin(1400);
+      return Icon("spinner", 13).flex_none().text_color(t.working).spin(850);
     if (status === "blocked")
       return div()
         .size(7)

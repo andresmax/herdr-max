@@ -122,7 +122,7 @@ export const tabBarMethods = {
           .child(tab.zoomed ? `${tab.name} Z` : tab.name),
       )
       .when(tab.status === "working", (el) =>
-        el.child(Icon("astrolabe", 13).text_color(t.working).spin(1400)),
+        el.child(Icon("spinner", 12).text_color(t.working).spin(850)),
       )
       .when(tab.status === "blocked", (el) =>
         el.child(

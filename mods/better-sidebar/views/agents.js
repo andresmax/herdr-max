@@ -369,7 +369,7 @@ export class Agents {
         : word.text_color(color);
     }
     if (a.status === "working")
-      return Icon("astrolabe", 14).mx(0.5).flex_none().text_color(t.working).spin(1400);
+      return Icon("spinner", 13).mx(0.5).flex_none().text_color(t.working).spin(850);
     if (a.status === "blocked" && compact)
       return div()
         .size(15)

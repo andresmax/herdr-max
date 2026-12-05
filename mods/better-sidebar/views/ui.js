@@ -24,6 +24,15 @@ export const Icon = (name, size = 14) =>
 export const withAlpha = (color, alpha) =>
   typeof color === "string" && color.startsWith("#") ? `${color.slice(0, 7)}${alpha}` : color;
 
+// `color` at `alpha` (0-1) over `under`, as one solid color, so pieces that overlap
+// don't draw darker where they meet.
+export const mix = (color, alpha, under) => {
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  if (![color, under].every((c) => typeof c === "string" && /^#[0-9a-f]{6}/i.test(c))) return withAlpha(color, "44");
+  const [a, b] = [rgb(color), rgb(under)];
+  return "#" + a.map((v, i) => Math.round(v * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("");
+};
+
 export function Badge(text) {
   const t = theme();
   return div()
@@ -106,7 +115,7 @@ export function GroupHeader({
 // down the row its title sits, where the branch turns.
 export function Rail(kind, mid = 15) {
   const t = theme();
-  const stem = withAlpha(t.ansi3 ?? t.accent ?? t.input, "44");
+  const stem = mix(t.ansi3 ?? t.accent ?? t.input, 0x44 / 255, t.chrome ?? t.background);
   const line = () => div().absolute().left(17.5).top(0).border_color(stem);
   return div()
     .relative()

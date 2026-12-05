@@ -83,10 +83,6 @@
             "content": {
               "pane": {
                 "gap": 4,
-                "border": {
-                  "width": 1,
-                  "color": "border"
-                },
                 "corners": {
                   "radii": [
                     13,
@@ -97,6 +93,11 @@
                   "outside": "chrome"
                 }
               }
+            }
+          },
+          "panel-gap": {
+            "size": {
+              "px": 4
             }
           }
         },
@@ -112,10 +113,6 @@
             "content": {
               "pane": {
                 "gap": 8,
-                "border": {
-                  "width": 1,
-                  "color": "border"
-                },
                 "corners": {
                   "radii": [
                     13,
@@ -126,6 +123,11 @@
                   "outside": "chrome"
                 }
               }
+            }
+          },
+          "panel-gap": {
+            "size": {
+              "px": 8
             }
           }
         },
@@ -141,10 +143,6 @@
             "content": {
               "pane": {
                 "gap": 12,
-                "border": {
-                  "width": 1,
-                  "color": "border"
-                },
                 "corners": {
                   "radii": [
                     13,
@@ -155,6 +153,11 @@
                   "outside": "chrome"
                 }
               }
+            }
+          },
+          "panel-gap": {
+            "size": {
+              "px": 12
             }
           }
         }

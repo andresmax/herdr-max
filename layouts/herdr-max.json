@@ -31,11 +31,21 @@
         }
       }
     },
-    "space_letters": {
-      "kind": "switch",
-      "label": "Space letters",
-      "description": "The first letter of a space's name inside its color box. Mission control always draws plain squares.",
-      "default": true
+    "space_marks": {
+      "kind": "choice",
+      "label": "Space marks",
+      "description": "How spaces are marked in the sidebar.",
+      "default": "letter",
+      "choices": [
+        {
+          "value": "color",
+          "label": "Color"
+        },
+        {
+          "value": "letter",
+          "label": "Letter"
+        }
+      ]
     },
     "pane_gaps": {
       "kind": "choice",

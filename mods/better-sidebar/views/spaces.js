@@ -1126,8 +1126,9 @@ export class Spaces {
     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
     const fill = color.startsWith("#") ? color : (t[color] ?? AVATAR_COLORS[color] ?? t.accent);
     const glyphChar = (String(w.name ?? "").match(/[A-Za-z0-9~]/)?.[0] ?? "•").toUpperCase();
-    // herdr-max: Mission control marks a space with a plain 10px color square.
-    if (mission())
+    // herdr-max: Settings > Look > Space marks picks a plain color box or one with the space's letter.
+    const letter = layoutOptions().space_marks !== "color";
+    if (mission() && !letter)
       return h_flex().size(18).flex_none().items_center().justify_center().tooltip(w.name)
         .child(div().size(10).rounded(3).bg(fill));
     return h_flex()
@@ -1149,8 +1150,7 @@ export class Spaces {
           .text_size(9)
           .font_bold()
           .text_color(t.background)
-          // herdr-max: Settings > Look > Space letters turns the letter off.
-          .when(layoutOptions().space_letters !== false, (el) => el.child(glyphChar)),
+          .when(letter, (el) => el.child(glyphChar)),
       );
   }
 

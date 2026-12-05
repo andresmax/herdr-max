@@ -29,8 +29,7 @@ export class PanelToggle {
       .id("panel-toggle-bar")
       .size_full()
       .pr(10)
-      // herdr-max: centered on the bottom 35px, where the tabs and toolbar sit.
-      .pt(11)
+      // herdr-max: centered in the row, level with the toolbar.
       .items_center()
       .justify_end()
       // herdr-max: no bottom line; the sheet below has its own edge.

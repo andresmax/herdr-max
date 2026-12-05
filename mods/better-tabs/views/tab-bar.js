@@ -280,7 +280,10 @@ export const tabBarMethods = {
     const { visible, overflow } = this.toolbar();
     const toolbar = h_flex()
       .id("action-toolbar")
-      .h(TAB_HEIGHT)
+      // herdr-max: centered in the strip above the sheet (46px row, center 23), so the
+      // buttons sit as far from the window's top as from the sheet's edge.
+      .h(BAR_HEIGHT - 2 * BAR_PADDING)
+      .mb(BAR_PADDING)
       .gap(TAB_GAP)
       .items_center()
       .flex_none()

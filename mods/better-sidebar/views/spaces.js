@@ -108,6 +108,13 @@ export class Spaces {
       this.changed = {};
     }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
+    // Spaces folded or opened by hand (id → true/false); the rest follow foldsByDefault().
+    try {
+      this.spaceFolds = JSON.parse(localStorage.getItem("spaces.folded") ?? "{}");
+    } catch {
+      this.spaceFolds = {};
+    }
+    if (!this.spaceFolds || typeof this.spaceFolds !== "object" || Array.isArray(this.spaceFolds)) this.spaceFolds = {};
     this.frozen = null;
     this.ordering = null; // the last batch of space moves, and when it was made
     this.machines = [];
@@ -534,7 +541,7 @@ export class Spaces {
         : v_flex()
             .flex_none()
             .child(this.row(r, t))
-            .children(this.under?.(r) ?? []);
+            .children(this.under && !this.spaceFolded(r.w) ? this.under(r) : []);
       if (r.w.active) this.shownGroup = group;
       return [group];
     };
@@ -1037,17 +1044,71 @@ export class Spaces {
       });
   }
 
+  // herdr-max: a space with nothing running starts folded to its one row; one with a working
+  // or finished agent, or the shown one, starts open. A fold by hand stays until undone,
+  // except that an agent blocked on you always opens its space.
+  foldsByDefault(w) {
+    return !w.active && !["working", "blocked", "done"].includes(w.status);
+  }
+
+  spaceFolded(w) {
+    if (w.status === "blocked") return false;
+    return this.spaceFolds[w.id] ?? this.foldsByDefault(w);
+  }
+
+  toggleSpaceFold(w, cx) {
+    const folded = !this.spaceFolded(w);
+    if (folded === this.foldsByDefault(w)) delete this.spaceFolds[w.id];
+    else this.spaceFolds[w.id] = folded;
+    const live = new Set(spaces().map((sp) => sp.id));
+    for (const id of Object.keys(this.spaceFolds)) if (!live.has(id)) delete this.spaceFolds[id];
+    localStorage.setItem("spaces.folded", JSON.stringify(this.spaceFolds));
+    cx.notify();
+  }
+
+  // The fold control, only where tabs hang under spaces (the lists view). Its press
+  // mustn't reach the row, which would select the space or start a drag.
+  foldChevron(w, t) {
+    const folded = this.spaceFolded(w);
+    return div()
+      .id(`space-fold-${w.id}`)
+      .size(16)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(4)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .hover((st) => st.bg(t.hover).text_color(t.foreground))
+      .tooltip(folded ? "Show tabs" : "Fold")
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        this.toggleSpaceFold(w, cx);
+      })
+      .child(Icon(folded ? "chevron-right" : "chevron-down", 12));
+  }
+
+  tabCount(w, t) {
+    const n = (w.tabs ?? []).filter((tab) => !tab.settled).length;
+    return div().flex_none().w(14).text_size(TEXT.caption).text_color(t.dim).text_right().child(n ? String(n) : "");
+  }
+
   rowTitle(w, g, tree, t) {
     return h_flex()
       .gap(9)
       .items_center()
+      .when(Boolean(this.under), (el) => el.ml(-4).child(this.foldChevron(w, t)))
       .when(Boolean(tree), (el) => el.when(!this.under, (e) => e.pl(22)).child(Icon("branch", 13).text_color(t.dim)))
       .when(!tree, (el) => el.child(this.avatar(w, t)))
       .child(
         div().flex_initial().min_w(48).truncate().tooltip(w.name).text_color(t.foreground).child(w.name),
       )
       .child(this.branchName(g, w.name, t))
-      .child(this.gitTail(g, w.active, t, w));
+      .child(this.gitTail(g, w.active, t, w))
+      .when(Boolean(this.under), (el) => el.child(this.tabCount(w, t)));
   }
 
   avatar(w, t) {

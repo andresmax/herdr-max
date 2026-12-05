@@ -1,7 +1,6 @@
 // Spaces and agents in one block. Combined (the default): tabs for Spaces, with
 // each space's tabs and agents under it, and Agents. With `combined: false` in the settings: the
 // two lists one above the other, as two blocks of this mod would draw them.
-import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { focused, theme, setAgentOrder } from "herdr";
 import { Spaces } from "./spaces.js";
@@ -39,7 +38,6 @@ export class Lists {
     this.spaces.under = null;
     this.spaces.quiet = null;
     this.spaces.above = null;
-    this.spaces.machineActions = false;
     // The rail has no room for tabs: both lists, as numbers.
     if (!this.spaces.settings.combined || collapsed)
       return root
@@ -54,8 +52,7 @@ export class Lists {
 
     const view = this.agents.readView();
     root.child(this.tabBar(t, view));
-    if (this.tab !== "spaces")
-      return root.child(this.agentsHead(t)).child(this.agents.render({ view, heading: false }));
+    if (this.tab !== "spaces") return root.child(this.agents.render({ view, heading: false }));
 
     // Spaces, each with its tabs and agents beneath in tab order, so rows don't move as
     // their state changes; next-agent keys follow that order.
@@ -103,21 +100,18 @@ export class Lists {
     // One row lit: a space whose focused agent or tab shows beneath it leaves it to that row.
     this.spaces.quiet = (w) =>
       focusedSpaces.has(w.id) || w.tabs.some((tab) => tab.id === shownTab && !hasAgentTab.has(tab.id));
-    this.spaces.machineActions = true;
     const frame = this.spaces.createFrame({ sp: view.sp, ps: view.allPanes });
     const body = this.spaces.body(t, false, frame);
     setAgentOrder(order);
     return root.child(body);
   }
 
-  // herdr-max: Spaces and Agents as one full-width switch, each half the house pill.
-  // Their actions moved down: sort and New space to the machine row, the agents'
-  // sort to the row above that list.
+  // Tabs side by side from the left, the picked one filled.
   tabBar(t, view) {
     const tab = (id, label, count) =>
       h_flex()
         .id(`lists-tab-${id}`)
-        .flex_1()
+        .px(10)
         .h(26)
         .gap(5)
         .justify_center()
@@ -126,42 +120,31 @@ export class Lists {
         .cursor_pointer()
         .text_size(TEXT.label)
         .font_medium()
-        .text_color(this.tab === id ? t.foreground : t.muted)
+        .text_color(this.tab === id ? t.foreground : t.dim)
         .when(this.tab === id, (el) => el.bg(t.selected))
         .when(this.tab !== id, (el) => el.hover((s) => s.bg(t.hover).text_color(t.foreground)))
         .on_click((_e, cx) => this.pick(id, cx))
         .child(label)
-        .when(count !== null, (el) => el.child(div().text_size(TEXT.caption).text_color(t.dim).child(String(count))));
+        // The count badge the group headers use.
+        .when(count !== null, (el) => el.child(Badge(count)));
     return h_flex()
+      .pl(9.5) // herdr-max: the pills' left edge on the search box's
+      .pr(8)
+      // herdr-max: no line under Spaces and Agents, as in Herdr's sidebar, and room to
+      // breathe between the search box above and the list below.
+      .pt(12)
+      .pb(8)
+      .mb(8)
       .flex_none()
-      .px(8)
-      .pt(4)
-      .pb(12)
+      .gap(6)
+      .items_center()
       .child(
         h_flex()
           .flex_1()
-          .p(2)
           .gap(2)
-          .rounded(8)
-          .bg(t.background)
           .child(tab("spaces", "Spaces", null))
           .child(tab("agents", "Agents", view.count)),
-      );
-  }
-
-  // herdr-max: above the agents, the row that holds their sort, drawn like a machine row.
-  agentsHead(t) {
-    return h_flex()
-      .h(26)
-      .flex_none()
-      .mx(8)
-      .px(8)
-      .pr(2)
-      .gap(7)
-      .items_center()
-      .text_size(TEXT.caption)
-      .text_color(t.dim)
-      .child(div().flex_1().truncate().child(this.agents.sortLabel()))
-      .child(this.agents.sortMenu());
+      )
+      .child(this.tab === "spaces" ? this.spaces.headerButtons() : this.agents.sortMenu());
   }
 }

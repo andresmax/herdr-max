@@ -243,11 +243,6 @@ export class Agents {
     return this.renderSortMenu(sortOf());
   }
 
-  // herdr-max: the sort's name, for the row above the Agents list.
-  sortLabel() {
-    return sortOf().label;
-  }
-
   sortOptions(on = sortOf().id) {
     return SORTS.map((s) =>
       MenuOption({

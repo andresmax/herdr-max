@@ -6,11 +6,16 @@ import { findNode } from "./find-node.js";
 import { IconButton } from "./ui.js";
 import { syncLook } from "./look.js";
 import { syncAlert } from "./telemetry.js";
+import { askAside } from "./ask-aside.js"; // herdr-max
 
 export class PanelToggle {
   init(_props, cx) {
-    cx.spawn(async () => {
-      for (;;) if ((await nextCommand()) === "toggle-panel") this.toggle();
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const c = await nextCommand();
+        if (c === "toggle-panel") this.toggle();
+        if (c === "ask-aside") askAside(cx); // herdr-max
+      }
     });
   }
 

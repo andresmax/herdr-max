@@ -4,5 +4,8 @@
     "ctrl-alt-b": "better-sidebar.toggle-panel",
     "ctrl-alt-,": "mod.open:better-config",
     "ctrl-alt-p": "mod.open:better-search"
+  },
+  "terminal": {
+    "ctrl-alt-a": "better-sidebar.ask-aside"
   }
 }

@@ -137,6 +137,14 @@ class LinearIssues extends View {
       if (token !== this.routeToken) return;
       const same = this.repo?.key === key && this.repo.provider === config.provider && this.repo.linearKey === config.linearKey;
       if (recheck && same && config.provider === "linear") return;
+      // Another key reaches another workspace (or works where the last one failed):
+      // start the Linear view over, without the last key's viewer, lists or error.
+      const newKey = this.repo?.linearKey !== config.linearKey;
+      if (newKey) {
+        this.me = null;
+        this.teams = [];
+        this.cache = {};
+      }
       this.repo = { key, ...config };
       if (config.provider === "shipd") {
         this.shipdSpace = sp;
@@ -144,7 +152,7 @@ class LinearIssues extends View {
         this.refreshShipd(cx, sp, key);
       } else {
         this.linearKey = config.linearKey;
-        if (key !== this.spaceKey) this.changeSpace(sp, key, cx);
+        if (key !== this.spaceKey || newKey) this.changeSpace(sp, key, cx);
         else this.refresh(cx);
       }
       cx.notify();

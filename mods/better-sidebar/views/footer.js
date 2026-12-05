@@ -323,11 +323,25 @@ export class Footer {
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .tooltip(
-        blocked
-          ? `${blocked} agent${blocked === 1 ? "" : "s"} waiting · click to inspect fleet`
-          : `${working} working · ${list.length} total agents`,
+        `${blocked ? `${blocked} blocked · ` : ""}${working} working · ${list.length} agents\n` +
+          "Click: next active agent · Right-click: all agents",
       )
+      // herdr-max: a click goes to the next blocked or working agent after the focused one,
+      // round and round; with none active, to the next agent. Right-click opens the fleet.
       .on_click((_e, cx) => {
+        this.quotaOpen = false;
+        this.fleetOpen = false;
+        const active = [
+          ...list.filter((a) => a.status === "blocked"),
+          ...list.filter((a) => a.status === "working"),
+        ];
+        if (!active.length) return run("agent.next");
+        const at = active.findIndex((a) => a.focused);
+        run("pane.focus", { pane: active[(at + 1) % active.length].pane });
+        cx.notify();
+      })
+      .on_mouse_down("right", (_e, cx) => {
+        cx.stop_propagation();
         this.quotaOpen = false;
         this.fleetOpen = !this.fleetOpen;
         if (this.fleetOpen) this.fleetFocus.focus();

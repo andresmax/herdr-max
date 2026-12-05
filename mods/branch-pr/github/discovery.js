@@ -1,8 +1,16 @@
 // Which repository and PR this copy is looking at, following the space, its
 // checkout and its branch. A token per kind of read lets an old answer finish
 // without replacing what's on screen after navigation.
-import { exec, layout } from "herdr";
+import { exec, layout, shared, setShared } from "herdr";
 import { panelShown, repositoryFromRemote, searchQuery } from "./model.js";
+
+function publishPRCount(spaceId, count) {
+  if (!spaceId) return;
+  const all = shared("herdr-max.counts") ?? {};
+  const cur = all[spaceId] ?? {};
+  if (cur.prs === count) return;
+  setShared("herdr-max.counts", { ...all, [spaceId]: { ...cur, prs: count } });
+}
 
 // Hopping through tabs settles here before any Git or GitHub read starts.
 const SETTLE_MS = 300;
@@ -228,6 +236,7 @@ export const discoveryMethods = {
         if (token === this.branchToken) {
           this.branchLoading = false;
           this.branchLoaded = true;
+          publishPRCount(sp?.id, this.branchPRs.filter((p) => p.state === "OPEN").length);
           this.refreshed = Date.now();
           this.openSoleBranchPR(cx);
           cx.notify();

@@ -18,7 +18,9 @@ export const SPIN_MS = 900;
 
 // A theme colour at half strength, for a background quieter than `raised`. `surface`
 // can't serve: in some themes it's the same as the panel's own background.
-export const halfTone = (color) => `${color.slice(0, 7)}80`;
+export const withAlpha = (color, alpha) =>
+  typeof color === "string" && color.startsWith("#") ? `${color.slice(0, 7)}${alpha}` : color;
+export const halfTone = (color) => withAlpha(color, "80");
 
 // A workflow state's own colour, from Linear.
 export const StateDot = (color, size = 10) =>
@@ -61,14 +63,14 @@ function Badge(text) {
     .px(5)
     .py(1)
     .rounded(4)
-    .border_1()
-    .border_color(t.border)
+    .bg(withAlpha(t.accent, "16"))
     .text_size(TEXT.badge)
-    .text_color(t.muted)
+    .font_medium()
+    .text_color(t.foreground)
     .child(String(text));
 }
 
-// A panel title that doubles as a tab, the same pill as Herdr's tab bar.
+// A panel title that doubles as a tab, matching the toolbar pill.
 export function HeaderTab({
   id,
   label,
@@ -82,8 +84,6 @@ export function HeaderTab({
   const t = theme();
   return h_flex()
     .id(id)
-    // herdr-max: the house pill, as the tab bar's toolbar draws it: no border, `selected`
-    // when chosen, `hover` when pointed at.
     .h(26)
     .flex_none()
     .px(10)

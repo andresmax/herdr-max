@@ -1,11 +1,11 @@
 // Toolbar action buttons, and the ⋮ menu that lists the hidden ones with a pin.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, setShared, closeOverlay, props } from "herdr";
+import { theme, shared, setShared, spaces, closeOverlay, props } from "herdr";
 import { isActive } from "../actions/engine.js";
 import { menuHeight } from "./arrangement.js";
 import { DRAG_KEY } from "./drags.js";
-import { TEXT, Icon, DropLine } from "./ui.js";
+import { TEXT, Icon, DropLine, withAlpha } from "./ui.js";
 
 export const menuMethods = {
   actionButton(entry, menu = false) {
@@ -16,29 +16,46 @@ export const menuMethods = {
     const tooltip = entry.tooltip ?? label;
     const dropHere =
       !menu && drag?.active && drag.target?.kind === "toolbar" && drag.target.id === entry.id;
+    const spaceId = !menu ? spaces().find((s) => s.active)?.id : null;
+    const badgeCount = spaceId ? (shared("herdr-max.counts")?.[spaceId]?.[entry.id] ?? 0) : 0;
     const button = h_flex()
       .id(`action-${entry.id}`)
       .relative()
-      .h(menu ? 32 : 26)
-      .px(8)
+      .h(menu ? 32 : 24)
+      .px(menu ? 8 : 9)
       .gap(5)
       .flex_none()
       .items_center()
       .rounded(6)
       .when(menu, (el) => el.w_full())
       .text_size(menu ? TEXT.menu : TEXT.button)
-      .bg(active ? t.selected : menu ? t.popover : t.chrome)
+      .when(active && !menu, (el) => el.font_medium())
+      .bg(active ? t.selected : menu ? t.popover : "#00000000")
       .text_color(active ? t.foreground : t.muted)
       .tooltip(menu ? `${tooltip} · Drag out or pin to show in toolbar` : tooltip)
       .accessibility_label(label)
       .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
+      .when(!active, (el) => el.hover((s) => s.bg(t.hover).text_color(t.foreground)))
       .when(drag?.active && drag.id === entry.id && !menu, (el) => el.opacity(0.35))
-      .when(Boolean(entry.icon), (el) => el.child(Icon(entry.icon)))
+      .when(menu && Boolean(entry.icon), (el) => el.child(Icon(entry.icon).text_color(active ? t.accent : t.muted)))
       .child(
         div()
           .when(menu, (el) => el.flex_1().min_w(0).truncate())
           .child(label),
+      )
+      .when(badgeCount > 0, (el) =>
+        el.child(
+          div()
+            .flex_none()
+            .px(4.5)
+            .py(0.5)
+            .rounded(4)
+            .bg(active ? withAlpha(t.accent, "24") : withAlpha(t.foreground, "12"))
+            .text_size(10)
+            .font_medium()
+            .text_color(active ? t.foreground : t.muted)
+            .child(String(badgeCount)),
+        ),
       )
       .when(dropHere, (el) => el.child(DropLine(drag.target.after)))
       .when(menu, (el) => el.child(this.pinButton(entry)));

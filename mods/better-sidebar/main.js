@@ -7,8 +7,9 @@ import { Agents } from "./views/agents.js";
 import { Lists } from "./views/lists.js";
 import { Footer } from "./views/footer.js";
 import { PanelToggle } from "./views/panel-toggle.js";
+import { Top } from "./views/top.js";
 
-const PARTS = { lists: Lists, agents: Agents, footer: Footer, "panel-toggle": PanelToggle };
+const PARTS = { top: Top, lists: Lists, agents: Agents, footer: Footer, "panel-toggle": PanelToggle };
 
 export default class BetterSidebar extends View {
   init(given, cx) {

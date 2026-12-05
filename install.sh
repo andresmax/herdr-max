@@ -10,7 +10,7 @@ home="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 for tool in rsync python3 go; do
   command -v "$tool" >/dev/null 2>&1 || { echo "herdr-max needs $tool" >&2; exit 1; }
 done
-mkdir -p "$home/mods" "$home/layouts"
+mkdir -p "$home/mods" "$home/layouts" "$home/themes"
 
 for dir in mods/*/; do
   mod=$(basename "$dir")
@@ -36,7 +36,18 @@ build() { # helper source, mod, binary
 build branch-pr branch-pr herdr-pr
 build max-issues max-issues herdr-linear
 
+cp themes/herdr-max.json "$home/themes/herdr-max.json"
 cp layouts/herdr-max.json "$home/layouts/herdr-max.json"
+# Pull live colors from Omarchy when its generated theme is present; keep the built-in Atelier default otherwise.
+if [ -f "$home/themes/omarchy.json" ]; then
+  python3 - "$home/layouts/herdr-max.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+doc = json.load(open(path))
+doc["theme"] = "omarchy"
+open(path, "w").write(json.dumps(doc, indent=2) + "\n")
+PY
+fi
 
 case "$(uname)" in Darwin) keys=keys/macos.json ;; *) keys=keys/linux.json ;; esac
 python3 - "$home/keys.json" "$keys" <<'PY'

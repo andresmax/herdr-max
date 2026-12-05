@@ -55,6 +55,9 @@ export function PanelHeader() {
     .when(!bare(), (el) => el.border_b(1).border_color(t.border));
 }
 
+const withAlpha = (color, alpha) =>
+  typeof color === "string" && color.startsWith("#") ? `${color.slice(0, 7)}${alpha}` : color;
+
 function Badge(text) {
   const t = theme();
   return div()
@@ -62,14 +65,14 @@ function Badge(text) {
     .px(5)
     .py(1)
     .rounded(4)
-    .border_1()
-    .border_color(t.border)
+    .bg(withAlpha(t.accent, "16"))
     .text_size(TEXT.badge)
-    .text_color(t.muted)
+    .font_medium()
+    .text_color(t.foreground)
     .child(String(text));
 }
 
-// A panel title that doubles as a tab, the same pill as Herdr's tab bar.
+// A panel title that doubles as a tab, matching the toolbar pill.
 export function HeaderTab({
   id,
   label,
@@ -83,8 +86,6 @@ export function HeaderTab({
   const t = theme();
   return h_flex()
     .id(id)
-    // herdr-max: the house pill, as the tab bar's toolbar draws it: no border, `selected`
-    // when chosen, `hover` when pointed at.
     .h(26)
     .flex_none()
     .px(10)

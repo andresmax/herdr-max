@@ -20,7 +20,7 @@ import {
 import { findNode } from "./find-node.js";
 import { loadSettings } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
-import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
+import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption, withAlpha } from "./ui.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
@@ -359,19 +359,22 @@ export class Agents {
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working")
-      return Icon("spinner").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+      return Icon("astrolabe", 14).mx(0.5).flex_none().text_color(t.working).spin(1400);
     if (a.status === "blocked" && compact)
       return div()
-        .size(14)
+        .size(15)
         .flex_none()
         .rounded(4)
-        .bg(t.blocked + "26")
+        .bg(withAlpha(t.blocked, "28"))
+        .border_1()
+        .border_color(withAlpha(t.blocked, "66"))
         .text_size(TEXT.avatar)
         .font_bold()
         .text_color(t.blocked)
         .flex()
         .items_center()
         .justify_center()
+        .loop("opacity", { from: 0.55, to: 1, period: 1100 })
         .child("!");
     if (a.status === "blocked")
       return div()
@@ -379,14 +382,16 @@ export class Agents {
         .px(6)
         .h(18)
         .rounded(5)
-        .bg(t.blocked + "26")
+        .bg(withAlpha(t.blocked, "26"))
+        .border_1()
+        .border_color(withAlpha(t.blocked, "66"))
         .text_size(TEXT.avatar)
         .font_semibold()
         .text_color(t.blocked)
         .flex()
         .items_center()
+        .loop("opacity", { from: 0.65, to: 1, period: 1100 })
         .child("Needs you");
-    // Idle: a ring; done: a dot.
     if (a.status === "idle")
       return div()
         .size(7)
@@ -394,13 +399,23 @@ export class Agents {
         .flex_none()
         .rounded(4)
         .border(1.5)
-        .border_color(t.idle ?? t.dim);
+        .border_color(withAlpha(t.idle ?? t.dim, "88"));
+    if (a.status === "done")
+      return div()
+        .w(13)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_size(11)
+        .text_color(color)
+        .child("✦");
     return div()
       .size(7)
       .mx(3)
       .flex_none()
       .rounded(4)
-      .bg(a.status === "done" ? color : t.dim + "00");
+      .bg("#00000000");
   }
 
   // opts, from the lists view: `view` already read, `heading: false` under its tabs.

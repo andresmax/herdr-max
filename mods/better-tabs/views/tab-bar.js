@@ -92,7 +92,7 @@ export const tabBarMethods = {
       .h(TAB_HEIGHT)
       .px(13)
       .gap(7)
-      .rounded_t(9)
+      .rounded_t(11)
       .items_center()
       .flex_none()
       .text_size(TEXT.tab)
@@ -122,10 +122,19 @@ export const tabBarMethods = {
           .child(tab.zoomed ? `${tab.name} Z` : tab.name),
       )
       .when(tab.status === "working", (el) =>
-        el.child(Icon("spinner", 12).text_color(t.working).spin(900)),
+        el.child(Icon("astrolabe", 13).text_color(t.working).spin(1400)),
       )
-      .when(["blocked", "done"].includes(tab.status), (el) =>
-        el.child(div().size(6).rounded(3).bg(t[tab.status])),
+      .when(tab.status === "blocked", (el) =>
+        el.child(
+          div()
+            .size(6)
+            .rounded(3)
+            .bg(t.blocked)
+            .loop("opacity", { from: 0.45, to: 1, period: 1100 }),
+        ),
+      )
+      .when(tab.status === "done", (el) =>
+        el.child(div().text_size(10).text_color(t.done).child("✦")),
       )
       .when(tab.active, (el) => el.child(this.closeTabButton(tab)))
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
@@ -280,11 +289,9 @@ export const tabBarMethods = {
     const { visible, overflow } = this.toolbar();
     const toolbar = h_flex()
       .id("action-toolbar")
-      // herdr-max: centered in the strip above the sheet (46px row, center 23), so the
-      // buttons sit as far from the window's top as from the sheet's edge.
-      .h(BAR_HEIGHT - 2 * BAR_PADDING)
-      .mb(BAR_PADDING)
-      .gap(TAB_GAP)
+      .h(28)
+      .mb((BAR_HEIGHT - 28) / 2)
+      .gap(4)
       .items_center()
       .flex_none()
       .on_mouse_move((event, cx) => {
@@ -300,14 +307,20 @@ export const tabBarMethods = {
       .on_hover((hovered, cx) => {
         if (!hovered && this.actionDrag()?.target) this.moveActionDrag({}, cx, null);
       });
+    const cluster = h_flex()
+      .p(2)
+      .gap(2)
+      .items_center()
+      .rounded(8)
+      .bg(t.canvas);
     let group;
     for (const entry of visible) {
       if (group !== undefined && entry.group !== group)
-        toolbar.child(div().w(1).h(16).mx(4).bg(t.border));
+        cluster.child(div().w(1).h(14).mx(3).bg(t.border));
       group = entry.group;
-      toolbar.child(this.actionButton(entry));
+      cluster.child(this.actionButton(entry));
     }
-    return toolbar.child(this.moreButton(overflow, t));
+    return toolbar.when(visible.length > 0, (el) => el.child(cluster)).child(this.moreButton(overflow, t));
   },
 
   // The ⋮: lists hidden actions, and takes a dragged action to hide it.

@@ -41,6 +41,14 @@ function activeLocation() {
   };
 }
 
+function publishChangesCount(spaceId, count) {
+  if (!spaceId) return;
+  const all = shared("herdr-max.counts") ?? {};
+  const cur = all[spaceId] ?? {};
+  if (cur.changes === count) return;
+  setShared("herdr-max.counts", { ...all, [spaceId]: { ...cur, changes: count } });
+}
+
 export const gitMethods = {
   // ── Repository ────────────────────────────────────────────────────────────
 
@@ -122,6 +130,7 @@ export const gitMethods = {
       this.root = null;
       this.files = [];
       this.error = "Not a Git repository";
+      if (this.mode === "sidebar") publishChangesCount(spaces().find((s) => s.active)?.id, 0);
       return;
     }
 
@@ -151,6 +160,8 @@ export const gitMethods = {
     this.conflictPaths = files.filter((f) => f.conflict).map((f) => f.path);
     this.conflicts = this.conflictPaths.length > 0;
     this.error = null;
+    if (this.mode === "sidebar")
+      publishChangesCount(spaces().find((s) => s.active)?.id, files.length);
   },
 
   async readSidebarState(git, context, cx) {

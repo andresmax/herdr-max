@@ -22,7 +22,7 @@ import { spaceFolder, checkoutKey, readCheckout } from "../git/checkouts.js";
 import { loadSettings, duration } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
 import { findNode } from "./find-node.js";
-import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption } from "./ui.js";
+import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption, withAlpha } from "./ui.js";
 
 // How the spaces list is ordered, picked from the menu beside New space and kept in shared
 // state like the agents' sort. Manual is Herdr's own order, the one dragging changes.
@@ -1119,32 +1119,59 @@ export class Spaces {
 
   avatar(w, t) {
     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
-    const fill = color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
-    // herdr-max: a small color square without a letter, in the same 18px slot so the
-    // tree lines beneath still meet it.
+    const fill = color.startsWith("#") ? color : (t[color] ?? AVATAR_COLORS[color] ?? t.accent);
+    const glyphChar = (String(w.name ?? "").match(/[A-Za-z0-9~]/)?.[0] ?? "•").toUpperCase();
     return h_flex()
       .size(18)
       .flex_none()
       .items_center()
       .justify_center()
       .tooltip(w.name)
-      .child(div().size(10).rounded(3).bg(fill));
+      .child(
+        div()
+          .size(15)
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(4)
+          .bg(fill)
+          .border_1()
+          .border_color(w.active ? withAlpha(t.foreground, "55") : "#ffffff1c")
+          .text_size(9)
+          .font_bold()
+          .text_color(t.background)
+          .child(glyphChar),
+      );
   }
 
   compact({ w, i }, t) {
     const badge = this.prBadge(w, t, true);
+    const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
+    const fill = color.startsWith("#") ? color : (t[color] ?? AVATAR_COLORS[color] ?? t.accent);
     return h_flex()
       .id(`space-${w.id}`)
-      .h(26)
+      .h(28)
       .flex_none()
       .justify_center()
+      .items_center()
       .gap(4)
-      .when(w.active, (el) => el.bg(t.selected)) // herdr-max: `selected`, as every chosen row
+      .rounded(7)
+      .when(w.active, (el) => el.bg(t.selected))
       .hover((s) => s.bg(t.hover))
       .on_click(() => run("space.select", { id: w.id }))
       .child(
         div()
-          .text_color(w.active ? t.foreground : t.muted)
+          .size(18)
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(4.5)
+          .bg(w.active ? fill : withAlpha(fill, "30"))
+          .border_1()
+          .border_color(w.active ? withAlpha(t.foreground, "55") : withAlpha(fill, "55"))
+          .text_size(10)
+          .font_bold()
+          .text_color(w.active ? t.background : t.foreground)
           .child(String(i + 1)),
       )
       .when(Boolean(badge), (el) => el.child(badge))

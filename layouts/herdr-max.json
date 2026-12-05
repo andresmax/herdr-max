@@ -5,6 +5,7 @@
     "version": "0.1.20"
   },
   "title": "herdr-max",
+  "theme": "herdr-max",
   "type": "row",
   "options": {
     "pane_gaps": {
@@ -49,10 +50,10 @@
                 },
                 "corners": {
                   "radii": [
-                    11,
-                    11,
-                    11,
-                    11
+                    13,
+                    13,
+                    13,
+                    13
                   ],
                   "outside": "chrome"
                 }
@@ -78,10 +79,10 @@
                 },
                 "corners": {
                   "radii": [
-                    11,
-                    11,
-                    11,
-                    11
+                    13,
+                    13,
+                    13,
+                    13
                   ],
                   "outside": "chrome"
                 }
@@ -107,10 +108,10 @@
                 },
                 "corners": {
                   "radii": [
-                    11,
-                    11,
-                    11,
-                    11
+                    13,
+                    13,
+                    13,
+                    13
                   ],
                   "outside": "chrome"
                 }
@@ -144,8 +145,8 @@
   ],
   "background": "chrome",
   "terminal_padding": [
-    6,
-    18
+    14,
+    24
   ],
   "children": [
     {
@@ -166,9 +167,9 @@
           },
           "window_drag": true,
           "content": {
-            "mod": "sheet-side",
+            "mod": "better-sidebar",
             "props": {
-              "part": "top"
+              "view": "top"
             }
           }
         },
@@ -313,10 +314,10 @@
               "background": "background",
               "corners": {
                 "radii": [
-                  11,
-                  11,
-                  11,
-                  11
+                  13,
+                  13,
+                  13,
+                  13
                 ],
                 "outside": "chrome"
               },
@@ -376,10 +377,10 @@
                   "background": "background",
                   "corners": {
                     "radii": [
-                      11,
-                      11,
-                      11,
-                      11
+                      13,
+                      13,
+                      13,
+                      13
                     ],
                     "outside": "chrome"
                   },

@@ -21,6 +21,9 @@ export const SIZE = { group: 30, menu: 31, row: 28, icon: 26, iconSmall: 20 };
 export const Icon = (name, size = 14) =>
   svg(`mods/better-sidebar/icons/${name}.svg`).size(size).flex_none();
 
+export const withAlpha = (color, alpha) =>
+  typeof color === "string" && color.startsWith("#") ? `${color.slice(0, 7)}${alpha}` : color;
+
 export function Badge(text) {
   const t = theme();
   return div()
@@ -28,10 +31,10 @@ export function Badge(text) {
     .px(5)
     .py(1)
     .rounded(RADIUS.small)
-    .border_1()
-    .border_color(t.border)
+    .bg(withAlpha(t.accent, "18"))
     .text_size(TEXT.badge)
-    .text_color(t.muted)
+    .font_medium()
+    .text_color(t.foreground)
     .child(String(text));
 }
 
@@ -103,7 +106,8 @@ export function GroupHeader({
 // down the row its title sits, where the branch turns.
 export function Rail(kind, mid = 15) {
   const t = theme();
-  const line = () => div().absolute().left(17.5).top(0).border_color(t.input);
+  const stem = withAlpha(t.ansi3 ?? t.accent ?? t.input, "44");
+  const line = () => div().absolute().left(17.5).top(0).border_color(stem);
   return div()
     .relative()
     .w(24)

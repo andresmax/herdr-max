@@ -2,22 +2,33 @@
 // and handing it to an agent. Mixed into the view like the Linear methods.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, agents, hc, run } from "herdr";
+import { theme, agents, hc, run, shared, setShared, exec, appHome, readTextFile } from "herdr";
+import { folderName, slug } from "../linear/model.js";
 import { resolveApp, shipdApi, shipdHandoff, statusLabel, STATUSES, SHIPD_WEB } from "./source.js";
 import {
   Busy, IconButton, Markdown, Message, PanelHeader, SmallButton,
-  MenuButton, StateDot, TEXT, codeFont, halfTone,
+  MenuButton, StateDot, TEXT, codeFont, halfTone, withAlpha,
 } from "../views/ui.js";
 
 const PRIORITY = (t) => ({ urgent: t.ansi1, high: t.ansi3, medium: t.accent, low: t.dim });
 const STATUS_COLOR = (t) => ({
-  in_progress: t.ansi3, review: t.ansi5, blocked: t.ansi1, todo: t.muted, backlog: t.dim, done: t.ansi2,
+  in_progress: t.ansi3, review: t.ansi5, blocked: t.ansi1, todo: t.ansi6, backlog: t.dim, done: t.ansi2,
 });
 const NEW_AGENT = "new:";
+const WORKTREE_AGENT = "wt:";
+const DEFAULT_WORKTREE_ROOT = "~/.herdr/worktrees";
 // Agents whose first prompt must come through a flag rather than a trailing argument.
 const PROMPT_FLAG = { agy: "--prompt-interactive" };
 const SHORT = { in_progress: "Doing", review: "Review", blocked: "Blocked", todo: "Todo", backlog: "Backlog" };
 const PRIORITY_LABEL = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low" };
+
+function publishIssueCount(spaceId, count) {
+  if (!spaceId) return;
+  const all = shared("herdr-max.counts") ?? {};
+  const cur = all[spaceId] ?? {};
+  if (cur.issues === count) return;
+  setShared("herdr-max.counts", { ...all, [spaceId]: { ...cur, issues: count } });
+}
 
 function age(at) {
   if (!at) return "";
@@ -60,6 +71,9 @@ export const shipdMethods = {
           issues = (await Promise.all(STATUSES.map(([st]) =>
             shipdApi(`/apps/${app.slug}/issues?status=${st}`).then((r) => r.issues ?? [])))).flat();
         Object.assign(request, { app, repo, issues, error: null });
+        const counts = app?.issue_counts ?? {};
+        const open = (counts.in_progress ?? 0) + (counts.review ?? 0) + (counts.blocked ?? 0) + (counts.todo ?? 0);
+        publishIssueCount(sp?.id, app ? open : 0);
         if (this.shipdIssue && app) this.openShipdIssue(this.shipdIssue.identifier, cx, true);
       } catch (e) {
         request.error = e.message || String(e);
@@ -112,11 +126,61 @@ export const shipdMethods = {
     return running;
   },
 
+  async shipdWorktreeRoot(sp) {
+    const raw = await readTextFile(`${appHome()}/settings.json`);
+    const cfg = raw === null ? {} : JSON.parse(raw);
+    const dir = cfg?.worktrees?.directory ?? this.settings?.worktrees?.root ?? DEFAULT_WORKTREE_ROOT;
+    const user = await this.homeOf(sp);
+    let path = String(dir || DEFAULT_WORKTREE_ROOT).replace(/\\/g, "/");
+    if (path === "~" || path.startsWith("~/"))
+      path = user.replace(/\\/g, "/").replace(/\/$/, "") + path.slice(1);
+    return path.replace(/\/+$/, "") || "/";
+  },
+
   sendShipd(address, cx) {
     const issue = this.shipdIssue;
     const sp = this.shipdSpace;
     if (!issue || this.shipdSending) return;
     const message = shipdHandoff(issue);
+    if (address.startsWith(WORKTREE_AGENT)) {
+      const fresh = (this.newAgents ?? []).find((a) => `${WORKTREE_AGENT}${a.key}` === address);
+      if (!fresh || !sp?.folder) return;
+      this.shipdSending = true;
+      this.shipdError = null;
+      this.shipdNotice = `Creating worktree for ${issue.identifier}…`;
+      cx.notify();
+      cx.spawn(async (cx) => {
+        const opts = { cwd: sp.folder, on: sp.machine };
+        try {
+          const baseSlug = slug(`${issue.identifier}-${issue.title}`).slice(0, 56) || slug(issue.identifier);
+          let branch = baseSlug;
+          for (let i = 2; i < 20; i++) {
+            const exists = await exec("git", ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], opts);
+            if (exists.code === 1) break;
+            branch = `${baseSlug}-${i}`;
+          }
+          const headRef = await exec("git", ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], opts);
+          const start = headRef.code === 0 && headRef.stdout.trim() ? headRef.stdout.trim() : "HEAD";
+          const root = await this.shipdWorktreeRoot(sp);
+          const path = `${root}/${folderName(sp.folder)}/${slug(branch)}`;
+          const added = await exec("git", ["worktree", "add", "-b", branch, "--", path, start], opts);
+          if (added.code !== 0)
+            throw new Error(added.stderr?.trim() || added.stdout?.trim() || "Could not create worktree.");
+          await exec("git", ["config", `branch.${branch}.herdr-issue`, issue.identifier], opts);
+          const flag = PROMPT_FLAG[String(fresh.run[0] ?? "").split("/").pop()];
+          const argv = flag ? [...fresh.run, flag, message] : [...fresh.run, message];
+          run("space.new", { folder: path, machine: sp.machine ?? "", tab: issue.identifier, argv });
+          this.shipdNotice = `Created worktree ${branch} with ${fresh.name}.`;
+        } catch (e) {
+          this.shipdError = e.message || String(e);
+          this.shipdNotice = null;
+        } finally {
+          this.shipdSending = false;
+          cx.notify();
+        }
+      });
+      return;
+    }
     if (address.startsWith(NEW_AGENT)) {
       const fresh = (this.newAgents ?? []).find((a) => `${NEW_AGENT}${a.key}` === address);
       if (!fresh) return;
@@ -156,10 +220,16 @@ export const shipdMethods = {
       id: "shipd-send",
       accessibilityLabel: "Send to agent: choose an agent",
       width: 260,
-      trigger: MenuButton({ id: "shipd-send-trigger", label: this.shipdSending ? "Sending…" : "Send to agent" }),
+      trigger: MenuButton({ id: "shipd-send-trigger", label: this.shipdSending ? "Working…" : "Send to agent" }),
       choices: [
         ...running.map((a) => ({ id: a.address, label: a.tab_name || a.title || a.address, detail: a.status })),
         ...fresh.map((a, i) => ({ id: `${NEW_AGENT}${a.key}`, label: `Start ${a.name}`, divided: i === 0 && running.length > 0 })),
+        ...fresh.map((a, i) => ({
+          id: `${WORKTREE_AGENT}${a.key}`,
+          label: `New worktree · ${a.name}`,
+          detail: "Fresh branch + space",
+          divided: i === 0,
+        })),
       ],
       onChoose: (address, cx) => this.sendShipd(address, cx),
     });
@@ -218,20 +288,37 @@ export const shipdMethods = {
     return root.child(this.shipdList(s.issues ?? []));
   },
 
-  // Count tiles: one per status, the shown one raised; a click shows that status.
+  // Count tiles: framed telemetry counters with subtle native borders and top status rails.
   shipdTiles(counts, current) {
     const t = theme();
-    return h_flex().id("shipd-tiles").flex_none().gap(2).px(8).py(6).border_b(1).border_color(t.border)
+    const tones = STATUS_COLOR(t);
+    return h_flex().id("shipd-tiles").flex_none().gap(5).px(8).py(6)
       .children(STATUSES.map(([status]) => {
         const n = counts[status] ?? 0;
         const on = status === current;
-        return v_flex().id(`shipd-tile-${status}`).flex_1().min_w(0).items_center().gap(1).py(6).rounded(7)
+        const accent = tones[status] ?? t.accent;
+        return v_flex()
+          .id(`shipd-tile-${status}`)
+          .flex_1()
+          .min_w(0)
+          .overflow_hidden()
+          .items_center()
+          .pb(6)
+          .rounded(8)
+          .bg(on ? t.selected : withAlpha(t.canvas, "99"))
           .cursor_pointer()
-          .when(on, (el) => el.bg(t.selected))
           .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
           .on_click((_e, cx) => this.pickShipdStatus(status, cx))
-          .child(div().text_size(15).font_medium().text_color(n || on ? t.foreground : t.dim).child(String(n)))
-          .child(div().text_size(10.5).truncate().text_color(n || on ? t.muted : t.dim).child(SHORT[status]));
+          .child(div().w_full().h(2).mb(5).bg(accent).opacity(on || n ? 0.95 : 0.3))
+          .child(
+            div()
+              .font_family(codeFont())
+              .text_size(15)
+              .font_semibold()
+              .text_color(n || on ? t.foreground : t.dim)
+              .child(String(n)),
+          )
+          .child(div().text_size(10).truncate().text_color(n || on ? t.muted : t.dim).child(SHORT[status]));
       }));
   },
 
@@ -241,21 +328,47 @@ export const shipdMethods = {
     const status = this.shipdStatus();
     const prio = PRIORITY(t);
     const shown = issues.filter((issue) => issue.status === status);
-    const list = v_flex().id(`shipd-list-${status}`).flex_1().min_h(0).overflow_y_scrollbar().p(6);
+    const list = v_flex().id(`shipd-list-${status}`).flex_1().min_h(0).overflow_y_scrollbar().px(8).py(4).gap(4);
     if (!shown.length) list.child(Message(`Nothing in ${statusLabel(status)}.`));
     list.children(shown.map((issue) => {
       const session = issue.active_session;
       const label = PRIORITY_LABEL[issue.priority];
-      return h_flex().id(`shipd-issue-${issue.identifier}`).flex_none().items_start().gap(8).px(8).py(7).rounded(7)
-        .cursor_pointer().hover((st) => st.bg(t.hover))
+      return h_flex()
+        .id(`shipd-issue-${issue.identifier}`)
+        .flex_none()
+        .items_start()
+        .gap(8)
+        .px(10)
+        .py(8)
+        .rounded(8)
+        .bg(withAlpha(t.canvas, "48"))
+        .border_1()
+        .border_color(t.border)
+        .cursor_pointer()
+        .hover((st) => st.bg(t.hover).border_color(withAlpha(t.accent, "44")))
         .on_click((_e, cx) => this.openShipdIssue(issue.identifier, cx))
-        .child(div().mt(5).child(StateDot(prio[issue.priority] ?? halfTone(t.dim), 8)))
-        .child(v_flex().flex_1().min_w(0).gap(3)
+        .child(div().mt(5).child(StateDot(prio[issue.priority] ?? halfTone(t.dim), 7)))
+        .child(v_flex().flex_1().min_w(0).gap(4)
           .child(div().whitespace_normal().child(issue.title))
           .child(h_flex().gap(8).items_center().text_size(TEXT.caption)
             .child(div().flex_none().font_family(codeFont()).text_color(t.dim).child(issue.identifier))
             .when(Boolean(label), (el) => el.child(div().flex_none().text_color(prio[issue.priority]).child(label)))
-            .when(Boolean(session), (el) => el.child(div().min_w(0).truncate().text_color(t.working).child(`● ${session.actor}`)))));
+            .when(Boolean(session), (el) =>
+              el.child(
+                div()
+                  .min_w(0)
+                  .truncate()
+                  .px(6)
+                  .py(1)
+                  .rounded(5)
+                  .bg(withAlpha(t.working, "1e"))
+                  .border_1()
+                  .border_color(withAlpha(t.working, "48"))
+                  .text_size(10)
+                  .text_color(t.working)
+                  .child(`● ${session.actor}`),
+              ),
+            )));
     }));
     return v_flex().flex_1().min_h(0).child(this.shipdTiles(counts, status)).child(list);
   },

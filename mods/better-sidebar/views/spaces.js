@@ -16,6 +16,7 @@ import {
   window,
   layout,
   checking,
+  settings,
 } from "herdr";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
 import { spaceFolder, checkoutKey, readCheckout } from "../git/checkouts.js";
@@ -23,6 +24,7 @@ import { loadSettings, duration } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
 import { findNode } from "./find-node.js";
 import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption, withAlpha } from "./ui.js";
+import { mission } from "./look.js";
 
 // How the spaces list is ordered, picked from the menu beside New space and kept in shared
 // state like the agents' sort. Manual is Herdr's own order, the one dragging changes.
@@ -751,7 +753,9 @@ export class Spaces {
         div()
           .flex_1()
           .truncate()
-          .child(m ?? "This computer"),
+          // herdr-max: Mission control labels the machine in caps, in the terminal font.
+          .when(mission(), (el) => el.text_size(9.5).font_family(settings().font_family ?? "JetBrains Mono"))
+          .child(mission() ? (m ?? "This computer").toUpperCase() : (m ?? "This computer")),
       )
       .when(!connected && !rebuilt && !login, (el) =>
         el.child(
@@ -1121,6 +1125,10 @@ export class Spaces {
     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
     const fill = color.startsWith("#") ? color : (t[color] ?? AVATAR_COLORS[color] ?? t.accent);
     const glyphChar = (String(w.name ?? "").match(/[A-Za-z0-9~]/)?.[0] ?? "•").toUpperCase();
+    // herdr-max: Mission control marks a space with a plain 10px color square.
+    if (mission())
+      return h_flex().size(18).flex_none().items_center().justify_center().tooltip(w.name)
+        .child(div().size(10).rounded(3).bg(fill));
     return h_flex()
       .size(18)
       .flex_none()

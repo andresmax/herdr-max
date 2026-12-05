@@ -16,11 +16,13 @@ import {
   setAgentOrder,
   window,
   layout,
+  settings,
 } from "herdr";
 import { findNode } from "./find-node.js";
 import { loadSettings } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption, withAlpha } from "./ui.js";
+import { mission } from "./look.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
@@ -358,6 +360,14 @@ export class Agents {
   // compact: a ! for blocked where a header already says "Needs you".
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
+    // herdr-max: Mission control says the state in caps, in the terminal font; blocked on an amber chip.
+    if (mission()) {
+      const word = div().flex_none().text_size(9.5).font_family(settings().font_family ?? "JetBrains Mono")
+        .child(String(a.status ?? "unknown").toUpperCase());
+      return a.status === "blocked"
+        ? word.px(5).rounded(2).bg(t.blocked).text_color(t.chrome).font_semibold()
+        : word.text_color(color);
+    }
     if (a.status === "working")
       return Icon("astrolabe", 14).mx(0.5).flex_none().text_color(t.working).spin(1400);
     if (a.status === "blocked" && compact)

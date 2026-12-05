@@ -2,7 +2,7 @@
 // and handing it to an agent. Mixed into the view like the Linear methods.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, agents, hc, run, shared, setShared, exec, appHome, readTextFile } from "herdr";
+import { theme, agents, hc, run, shared, setShared, exec, appHome, readTextFile, layoutOptions } from "herdr";
 import { folderName, slug } from "../linear/model.js";
 import { resolveApp, shipdApi, shipdHandoff, statusLabel, STATUSES, SHIPD_WEB } from "./source.js";
 import {
@@ -242,7 +242,10 @@ export const shipdMethods = {
     const app = s.app;
     return PanelHeader()
       .when(back, (el) => el.child(IconButton({ id: "shipd-back", icon: "chevron-left", label: "Back to issues", onClick: (cx) => this.closeShipdIssue(cx) }).ml(-10)))
-      .child(div().flex_1().min_w(0).truncate().font_medium().child(title))
+      .child(div().flex_1().min_w(0).truncate().font_medium()
+        // herdr-max: Mission control sets the title small, in caps, in the terminal font.
+        .when(layoutOptions().look === "mission", (el) => el.font_family(codeFont()).text_size(10.5).text_color(theme().muted))
+        .child(title))
       .when(Boolean(app), (el) => el.child(IconButton({
         id: "shipd-web",
         icon: "external",
@@ -271,7 +274,9 @@ export const shipdMethods = {
       return root.child(Busy(`Loading ${this.shipdOpening}…`));
     }
     if (this.shipdIssue) return this.renderShipdIssue(root, this.shipdIssue);
-    root.child(this.shipdHeader(s?.app ? `shipd · ${s.app.name}` : "Issues"));
+    // herdr-max: Mission control titles it "ISSUES / <app>".
+    const mc = layoutOptions().look === "mission";
+    root.child(this.shipdHeader(mc ? (s?.app ? `ISSUES / ${s.app.name.toUpperCase()}` : "ISSUES") : s?.app ? `shipd · ${s.app.name}` : "Issues"));
     this.shipdMessages(root);
     if (!s || (s.loading && !s.issues && !s.error)) return root.child(Busy("Loading shipd issues…"));
     if (s.error) return root.child(Message(s.error, true).id("shipd-list-error"));
@@ -292,6 +297,8 @@ export const shipdMethods = {
   shipdTiles(counts, current) {
     const t = theme();
     const tones = STATUS_COLOR(t);
+    // herdr-max: Mission control drops the rails and the tile fill; caps labels in the terminal font.
+    const mc = layoutOptions().look === "mission";
     return h_flex().id("shipd-tiles").flex_none().gap(5).px(8).py(6)
       .children(STATUSES.map(([status]) => {
         const n = counts[status] ?? 0;
@@ -305,20 +312,23 @@ export const shipdMethods = {
           .items_center()
           .pb(6)
           .rounded(8)
-          .bg(on ? t.selected : withAlpha(t.canvas, "99"))
+          .bg(on ? t.selected : mc ? "#00000000" : withAlpha(t.canvas, "99"))
+          .when(mc, (el) => el.pt(8))
           .cursor_pointer()
           .when(!on, (el) => el.hover((st) => st.bg(t.hover)))
           .on_click((_e, cx) => this.pickShipdStatus(status, cx))
-          .child(div().w_full().h(2).mb(5).bg(accent).opacity(on || n ? 0.95 : 0.3))
+          .when(!mc, (el) => el.child(div().w_full().h(2).mb(5).bg(accent).opacity(on || n ? 0.95 : 0.3)))
           .child(
             div()
               .font_family(codeFont())
-              .text_size(15)
-              .font_semibold()
+              .text_size(mc ? 17 : 15)
+              .when(!mc, (el) => el.font_semibold())
               .text_color(n || on ? t.foreground : t.dim)
               .child(String(n)),
           )
-          .child(div().text_size(10).truncate().text_color(n || on ? t.muted : t.dim).child(SHORT[status]));
+          .child(div().text_size(mc ? 9 : 10).truncate().text_color(n || on ? t.muted : t.dim)
+            .when(mc, (el) => el.font_family(codeFont()))
+            .child(mc ? SHORT[status].toUpperCase() : SHORT[status]));
       }));
   },
 

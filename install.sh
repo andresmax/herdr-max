@@ -69,15 +69,6 @@ print("Keys added: " + (", ".join(added) or "none"))
 if skipped: print("Keys left alone: " + ", ".join(skipped))
 PY
 
-# On Omarchy: the Herdr agents widget for the top bar (working and blocked counts).
-# `bar put` leaves the widget where it is when it's already on the bar.
-if [ -d "$HOME/.config/omarchy" ] && command -v omarchy >/dev/null 2>&1; then
-  mkdir -p "$HOME/.config/omarchy/plugins"
-  rsync -a --delete omarchy/herdr-max.agents/ "$HOME/.config/omarchy/plugins/herdr-max.agents/"
-  omarchy-shell shell reloadPlugins >/dev/null 2>&1 || true
-  omarchy bar put herdr-max.agents --before omarchy.tray >/dev/null 2>&1 || true
-fi
-
 if command -v herdr-app >/dev/null 2>&1; then
   for dir in mods/*/; do herdr-app check "$home/mods/$(basename "$dir")" 2>&1 | tail -1; done
 fi

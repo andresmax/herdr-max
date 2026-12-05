@@ -9,8 +9,10 @@ Go helper in helpers/branch-pr and their recipes in recipes/. Herdr Mods adapts 
 icons from Herdr Desktop (https://github.com/herdrdev/herdr-app), Apache License 2.0.
 
 Modified, each change marked "herdr-max:" in the code:
-- Better Sidebar: views/spaces.js folds a space to its own row, with a hover chevron and
-  a tab count, and draws a space's mark as a small color square; views/lists.js,
+- Better Sidebar: views/top.js is a search row; views/spaces.js folds a space to its own
+  row, with a hover chevron and a tab count, draws a space's mark as a letter keycap or a
+  color square, and shows the branch and PR as pills; views/footer.js adds the agent pill
+  (cycles active agents, right-click opens the fleet) and quota gauges read by quota/source.js; views/lists.js,
   views/footer.js and views/panel-toggle.js drop their separating lines, and the toggle
   is centered on the tab row's bottom 35px.
 - Better Tabs: views/tab-bar.js draws tabs as Herdr Desktop's sheet-tabs does, with the

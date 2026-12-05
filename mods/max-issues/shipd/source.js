@@ -30,7 +30,8 @@ export async function repoConfig(sp) {
 }
 
 // The agent token, as the shipd-board mod gets it: the keyring helper on this Linux box,
-// else the same helper on a connected machine, else 1Password's CLI.
+// else the same helper on a connected machine, else 1Password's CLI, else SHIPD_TOKEN
+// from the login shell.
 async function shipdToken() {
   const helper = ["sh", ["-c", `${SECRET} shipd-agent-token "$1"`, "_", TOKEN_REF]];
   const linux = (await exec("uname", [])).stdout.trim() === "Linux";
@@ -38,6 +39,7 @@ async function shipdToken() {
     ...(linux ? [[...helper, null]] : []),
     ...machines().filter((m) => m.name && m.layout === "ready").map((m) => [...helper, m.name]),
     ...(linux ? [] : [["op", ["read", TOKEN_REF], null]]),
+    ["sh", ["-lc", 'printf %s "$SHIPD_TOKEN"'], null],
   ];
   for (const [cmd, args, on] of tries) {
     try {
@@ -45,7 +47,7 @@ async function shipdToken() {
       if (r.code === 0 && r.stdout.trim()) return r.stdout.trim();
     } catch {}
   }
-  throw new Error("No shipd token. Run `secret --refresh shipd-agent-token` at the desk.");
+  throw new Error("No shipd token. Set SHIPD_TOKEN in your login shell, or move this repo to Linear with `git config herdr.issues linear`.");
 }
 
 let token = null;

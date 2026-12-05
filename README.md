@@ -38,7 +38,7 @@ git config herdr.linear-key "op://<vault>/<item>/credential"
 
 | Panel | Mod | From |
 | --- | --- | --- |
-| Search row, spaces, agents, fleet popover footer, panel toggle | `better-sidebar` | munza/herdr-mods |
+| Search row, spaces, agents, agent pill and quota gauges in the footer, panel toggle | `better-sidebar` | munza/herdr-mods |
 | Tabs and pure-type toolbar with live count chips | `better-tabs` | munza/herdr-mods |
 | Files | `better-files` | munza/herdr-mods |
 | Changes | `better-changes` | munza/herdr-mods |
@@ -48,6 +48,12 @@ git config herdr.linear-key "op://<vault>/<item>/credential"
 | Search popup | `better-search` | munza/herdr-mods |
 
 Shortcuts: search ⌘⌥P, mod settings ⌘⌥, (comma), panel toggle ⌘⇧B, files ⌘⇧E. On Linux, use Ctrl-Alt with P, comma, B and E.
+
+## What it reads and runs
+
+- Git in each space's folder, `gh` for PR status, and `hc` to hand issues to agents.
+- shipd's API for Issues, with a token from `SHIPD_TOKEN` in your login shell. Linear repos use their own key instead.
+- The footer's quota gauges read your Claude Code login (`~/.claude/.credentials.json`) and ask Anthropic's usage endpoint for your limits every 3 minutes. For Codex they read its recent session files. Nothing else leaves your machine.
 
 `RECIPE.md` has the full description: what each part does, what it runs, and how to check an install.
 

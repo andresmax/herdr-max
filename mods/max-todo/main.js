@@ -5,20 +5,16 @@
 // too; todo.js rewrites only the line an action touches.
 // A todo can go to an agent, into a new worktree, or to Claude's /issue, which shapes it into
 // a tracker issue and checks the line off with the issue's key.
-// Clicking a todo opens it on its own: its text, due date, notes (the indented lines under it)
-// and what to hand it to. Its fields save when you press Enter or click anywhere else.
 import { View, div } from "gpui-kit";
-import { h_flex, v_flex, InputState, TextareaState } from "gpui-base";
+import { h_flex, v_flex, InputState } from "gpui-base";
 import {
   spaces, panes, agents, knownAgents, exec, hc, run, layout, layoutOptions, theme, shared, setShared,
   readTextFile, writeTextFile, checking, home, appHome,
 } from "herdr";
 import {
-  parse, toggle, setDue, findTask, removeTask, clearDone, appendTask, quickAdd, dueChoices, dueLabel, groups,
-  dayString,
+  parse, toggle, editTask, setDue, removeTask, clearDone, appendTask, quickAdd, addDays, dueLabel, groups, dayString,
 } from "./todo.js";
 import { menuMethods } from "./menus.js";
-import { detailMethods } from "./detail.js";
 import {
   Panel, PanelHeader, IconButton, GroupHeader, TextButton, TextField, Message, Busy, Icon, TEXT, codeFont, bare, CARD,
 } from "./ui.js";
@@ -88,16 +84,8 @@ class Todo extends View {
     this.doneOpen = localStorage.getItem("done-open") === "1";
     this.add = InputState.new({ placeholder: "Add a todo · end with fri, tomorrow, dec 12…" });
     this.add.on("submit", (_e, cx) => this.addTask(cx));
-    this.detailFocus = cx.focus_handle();
-    this.title = InputState.new({ placeholder: "What needs doing" });
-    this.title.on("focus", (_e, cx) => this.fieldFocus("title", true, cx));
-    this.title.on("blur", (_e, cx) => this.fieldFocus("title", false, cx));
-    this.title.on("submit", (_e, cx) => this.title.blur());
-    this.notes = TextareaState.new({ placeholder: "Notes · context, links, what done looks like", rows: 4 });
-    this.notes.set_auto_grow(4, 18);
-    this.notes.on("focus", (_e, cx) => this.fieldFocus("notes", true, cx));
-    this.notes.on("blur", (_e, cx) => this.fieldFocus("notes", false, cx));
-    this.focused = {};
+    this.edit = InputState.new({ placeholder: "Todo" });
+    this.edit.on("submit", (_e, cx) => this.saveEdit(cx));
     if (checking()) return;
     cx.timer.every(CONTEXT_POLL_MS, (cx) => this.poll(cx));
     this.poll(cx);
@@ -123,8 +111,7 @@ class Todo extends View {
     this.text = null;
     this.tasks = undefined;
     this.error = null;
-    this.open = null;
-    this.follow = null;
+    this.editing = null;
     this.openMenu = null;
     cx.notify();
     if (!sp?.folder) return;
@@ -154,11 +141,9 @@ class Todo extends View {
     const list = this.list;
     if (!list) return;
     this.reading = true;
-    const gen = this.gen ?? 0;
     try {
       const text = await readTextFile(list.path, { on: list.on });
-      // A write landed meanwhile: this read may be from before it.
-      if (list !== this.list || gen !== (this.gen ?? 0)) return;
+      if (list !== this.list) return;
       this.readAt = Date.now();
       // A list someone else started (by hand, or an agent) is kept out of Git all the same.
       if (text !== null) await this.exclude(list);
@@ -166,7 +151,6 @@ class Todo extends View {
         this.text = text;
         this.tasks = parse(text ?? "").tasks;
         publishCount(this.sp?.id, this.tasks.filter((t) => !t.done).length);
-        this.followOpen(text);
         cx.notify();
       }
       if (this.error) {
@@ -189,18 +173,10 @@ class Todo extends View {
 
   // Applies `change` to the file as it is now, not as it was read; a write that lost a race
   // with someone else's reads again and retries. `change` returns null when its line is gone.
-  // The open todo keeps its line number through its own edits, so it is found there afterwards.
   apply(change, cx) {
     const list = this.list;
     if (!list) return;
-    this.gen = (this.gen ?? 0) + 1;
-    // One write at a time, each on the file the one before left.
-    const before = this.queue ?? Promise.resolve();
-    let finished;
-    this.queue = new Promise((r) => (finished = r));
-    this.pending = (this.pending ?? 0) + 1;
     cx.spawn(async (cx) => {
-      await before;
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           const fresh = await readTextFile(list.path, { on: list.on });
@@ -209,8 +185,6 @@ class Todo extends View {
             this.say("That line changed in the file. Here's the current list.", cx);
             break;
           }
-          const target = this.follow;
-          const at = target && fresh !== null ? findTask(fresh, target)?.index : undefined;
           await this.exclude(list);
           try {
             await this.write(list, next, fresh);
@@ -218,30 +192,15 @@ class Todo extends View {
             if (attempt < 2 && /stale|match|changed/i.test(e.message ?? "")) continue;
             throw e;
           }
-          this.gen++;
-          const now = at === undefined ? null : parse(next).tasks.find((t) => t.index === at);
-          if (now && this.follow === target) {
-            this.follow = now;
-            if (this.open) this.open = now;
-          }
           break;
         }
       } catch (e) {
         this.error = e.message || String(e);
       }
-      finished();
-      // Nothing left to write for a closed todo: stop following it.
-      if (--this.pending === 0 && !this.open) this.follow = null;
       this.readAt = 0;
       await this.read(cx);
       cx.notify();
     });
-  }
-
-  // The open todo moves to a new line when it's edited; a change queued behind that edit
-  // must use the new one.
-  live(task) {
-    return this.follow && this.follow.index === task.index ? this.follow : task;
   }
 
   async write(list, text, expected) {
@@ -268,16 +227,29 @@ class Todo extends View {
   }
 
   toggleTask(task, cx) {
-    this.apply((fresh) => (fresh === null ? null : toggle(fresh, this.live(task), dayString())), cx);
+    this.apply((fresh) => (fresh === null ? null : toggle(fresh, task, dayString())), cx);
   }
 
-  setTaskDue(task, due, cx) {
-    this.apply((text) => (text === null ? null : setDue(text, this.live(task), due)), cx);
+  startEdit(task, cx) {
+    this.editing = task;
+    this.edit.set_value(`${task.text}${task.due ? ` due:${task.due}` : ""}`);
+    cx.timer.after(30, () => this.edit.focus());
+    cx.notify();
   }
 
-  deleteTask(task, cx) {
-    if (this.open && this.open.index === task.index) this.closeDetail(cx);
-    this.apply((text) => (text === null ? null : removeTask(text, this.live(task))), cx);
+  saveEdit(cx) {
+    const task = this.editing;
+    if (!task) return;
+    const { text, due } = quickAdd(this.edit.value(), dayString());
+    this.editing = null;
+    if (text && (text !== task.text || due !== task.due))
+      this.apply((fresh) => (fresh === null ? null : editTask(fresh, task, text, due)), cx);
+    cx.notify();
+  }
+
+  cancelEdit(cx) {
+    this.editing = null;
+    cx.notify();
   }
 
   // ── Handing a todo on ─────────────────────────────────────────────────────
@@ -353,39 +325,34 @@ class Todo extends View {
     const today = dayString();
     const [kind, arg] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
     const fresh = (this.newAgents ?? []).find((a) => a.key === arg);
-    if (kind === "due") this.setTaskDue(task, dueChoices(today)[arg], cx);
-    else if (kind === "send") this.sendTo(arg, task, cx);
+    if (kind === "due") {
+      const due = { today, tomorrow: addDays(today, 1), week: addDays(today, ((8 - new Date().getDay()) % 7) || 7), none: null }[arg];
+      this.apply((text) => (text === null ? null : setDue(text, task, due)), cx);
+    } else if (kind === "send") this.sendTo(arg, task, cx);
     else if (kind === "new" && fresh) this.startAgent(fresh, handoff(task, this.list), cx);
     else if (kind === "wt" && fresh) this.worktree(fresh, task, cx);
     else if (kind === "do" && arg === "issue") this.makeIssue(task, cx);
-    else if (kind === "do" && arg === "open") this.openDetail(task, cx);
-    else if (kind === "do" && arg === "delete") this.deleteTask(task, cx);
+    else if (kind === "do" && arg === "edit") this.startEdit(task, cx);
+    else if (kind === "do" && arg === "delete") this.apply((text) => (text === null ? null : removeTask(text, task)), cx);
   }
 
   menuChoices(task) {
-    if (task.done) return [{ id: "do:open", label: "Open" }, { id: "do:delete", label: "Delete", divided: true }];
-    return [
-      { id: "do:open", label: "Open" },
-      { id: "due:today", label: "Due today", divided: true },
-      { id: "due:tomorrow", label: "Due tomorrow" },
-      { id: "due:week", label: "Due next week" },
-      ...(task.due ? [{ id: "due:none", label: "No due date" }] : []),
-      ...this.handOnChoices(task),
-      { id: "do:delete", label: "Delete", divided: true },
-    ];
-  }
-
-  // Sending it to an agent, starting one, a worktree, or an issue.
-  handOnChoices(task, first = true) {
+    if (task.done) return [{ id: "do:delete", label: "Delete" }];
     const running = agents().filter((a) => a.space === this.sp?.id);
     const fresh = this.newAgents ?? [];
     const hasClaude = fresh.some((a) => a.key === "claude");
     return [
+      { id: "do:edit", label: "Edit" },
+      { id: "due:today", label: "Due today", divided: true },
+      { id: "due:tomorrow", label: "Due tomorrow" },
+      { id: "due:week", label: "Due next week" },
+      ...(task.due ? [{ id: "due:none", label: "No due date" }] : []),
       ...running.map((a, i) => ({ id: `send:${a.address}`, label: `Send to ${a.tab_name || a.title || a.address}`, detail: a.status, divided: i === 0 })),
       ...fresh.map((a, i) => ({ id: `new:${a.key}`, label: `Start ${a.name}`, divided: i === 0 && !running.length })),
       ...(this.list?.git ? fresh.map((a) => ({ id: `wt:${a.key}`, label: `New worktree · ${a.name}`, detail: "Fresh branch and space" })) : []),
       { id: "do:issue", label: "Make it an issue", detail: hasClaude ? "Claude runs /issue, then checks it off" : "Needs Claude installed", disabled: !hasClaude, divided: true },
-    ].map((c, i) => (i === 0 && !first ? { ...c, divided: false } : c));
+      { id: "do:delete", label: "Delete", divided: true },
+    ];
   }
 
   // ── Drawing ───────────────────────────────────────────────────────────────
@@ -395,12 +362,6 @@ class Todo extends View {
     const mc = layoutOptions().look === "mission";
     const list = this.list;
     return PanelHeader()
-      .when(Boolean(this.open), (el) => el.child(IconButton({
-        id: "todo-back",
-        icon: "chevron-left",
-        label: "Back to the list",
-        onClick: (cx) => this.closeDetail(cx),
-      }).ml(-6)))
       .child(div().flex_none().font_medium()
         .when(mc, (el) => el.font_family(codeFont()).text_size(10.5).text_color(t.muted))
         .child(mc ? "TODO" : "Todo"))
@@ -421,32 +382,18 @@ class Todo extends View {
       })));
   }
 
-  checkBox(task, id, overdue = false) {
-    const t = theme();
-    return div()
-      .id(`${id}-check`)
-      .size(15)
-      .mt(2)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(4)
-      .border_1()
-      .border_color(task.done ? t.ansi2 : overdue ? t.ansi1 : t.dim)
-      .when(task.done, (el) => el.bg(t.ansi2).text_color(t.background).child(Icon("check", 10)))
-      .cursor_pointer()
-      .accessibility_label(task.done ? "Mark open" : "Mark done")
-      .hover((s) => s.border_color(t.foreground))
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        this.toggleTask(task, cx);
-      });
-  }
-
   taskRow(task, today) {
     const t = theme();
     const id = `todo-${task.index}`;
+    if (this.editing && this.editing.index === task.index && this.editing.line === task.line)
+      return div().id(`${id}-editing`).flex_none().py(2)
+        .on_key_down((event, cx) => {
+          if (event.key === "escape") {
+            cx.stop_propagation();
+            this.cancelEdit(cx);
+          }
+        })
+        .child(TextField({ id: `${id}-edit`, state: this.edit, height: 30 }));
     const overdue = !task.done && task.due && task.due < today;
     const dueTone = overdue ? t.ansi1 : task.due === today ? t.ansi3 : t.dim;
     const menuId = `${id}-menu`;
@@ -464,24 +411,35 @@ class Todo extends View {
         this.menuIndex = 0;
         cx.notify();
       })
-      .child(this.checkBox(task, id, overdue))
-      .child(v_flex()
+      .child(div()
+        .id(`${id}-check`)
+        .size(15)
+        .mt(2)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(4)
+        .border_1()
+        .border_color(task.done ? t.ansi2 : overdue ? t.ansi1 : t.dim)
+        .when(task.done, (el) => el.bg(t.ansi2).text_color(t.background).child(Icon("check", 10)))
+        .cursor_pointer()
+        .accessibility_label(task.done ? "Mark open" : "Mark done")
+        .hover((s) => s.border_color(t.foreground))
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          this.toggleTask(task, cx);
+        }))
+      .child(div()
         .id(`${id}-text`)
         .flex_1()
         .min_w(0)
-        .cursor_pointer()
-        .on_click((_e, cx) => this.openDetail(task, cx))
-        .child(div()
-          .whitespace_normal()
-          .text_color(task.done ? t.dim : t.foreground)
-          .when(task.done, (el) => el.line_through())
-          .child(task.text))
-        .when(Boolean(task.notes), (el) => el.child(div()
-          .mt(1)
-          .truncate()
-          .text_size(TEXT.caption)
-          .text_color(t.dim)
-          .child(task.notes.split("\n").find((l) => l.trim())?.trim() ?? ""))))
+        .whitespace_normal()
+        .text_color(task.done ? t.dim : t.foreground)
+        .when(task.done, (el) => el.line_through())
+        .cursor_text()
+        .on_click((_e, cx) => this.startEdit(task, cx))
+        .child(task.text))
       .when(Boolean(task.ref), (el) => el.child(div().flex_none().mt(1).font_family(codeFont()).text_size(TEXT.caption).text_color(t.dim).child(`→ ${task.ref}`)))
       .when(Boolean(task.due) && !task.done, (el) => el.child(div().flex_none().mt(1).text_size(TEXT.caption).text_color(dueTone).child(dueLabel(task.due, today))))
       .child(this.chooser({
@@ -503,7 +461,6 @@ class Todo extends View {
     if (!this.sp?.folder) return root.child(Message("Open a space with a folder to keep a todo list for it."));
     if (this.error) root.child(Message(this.error, true).id("todo-error"));
     if (!this.list) return this.error ? root : root.child(Busy("Finding this repo's list…"));
-    if (this.open) return this.renderDetail(root);
     root.child(h_flex().id("todo-add").flex_none().px(bare() ? CARD.edge : 10).pt(2).pb(6)
       .child(TextField({ id: "todo-add-field", state: this.add, height: 32 })));
     if (this.notice) root.child(Message(this.notice).id("todo-notice"));
@@ -540,6 +497,6 @@ class Todo extends View {
   }
 }
 
-Object.assign(Todo.prototype, menuMethods, detailMethods);
+Object.assign(Todo.prototype, menuMethods);
 
 export default Todo;

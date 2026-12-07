@@ -1,7 +1,6 @@
 // The todo file: a Markdown checklist people and agents both edit by hand.
 //   - [ ] Fix the invoice footer due:2026-12-10
 //   - [x] Rename onboarding step 3 done:2026-12-07 → ABC-12
-//     Notes are the indented lines under a todo; they move and go with it.
 // Every change rewrites only the one line it touches, found again by its text, so an edit made
 // meanwhile by hand or by an agent is never lost. Pure: no Herdr imports, so `node --test` runs it.
 
@@ -22,33 +21,6 @@ function readBody(body) {
   return { text: rest.replace(/\s+/g, " ").trim(), due, doneOn, ref };
 }
 
-const indentOf = (line) => line.match(/^\s*/)[0].length;
-
-// How many lines under task line `i` are its notes: deeper-indented lines that aren't todos,
-// with blank lines between them counted only when a note follows.
-function noteCount(lines, i) {
-  const own = indentOf(lineOf(lines[i]));
-  let count = 0;
-  for (let j = i + 1; j < lines.length; j++) {
-    const line = lineOf(lines[j]);
-    if (!line.trim()) continue;
-    if (indentOf(line) <= own || TASK.test(line)) break;
-    count = j - i;
-  }
-  return count;
-}
-
-function readNotes(lines, i, count) {
-  const cut = indentOf(lineOf(lines[i])) + 2;
-  return lines
-    .slice(i + 1, i + 1 + count)
-    .map((raw) => {
-      const line = lineOf(raw);
-      return line.slice(Math.min(cut, indentOf(line)));
-    })
-    .join("\n");
-}
-
 export function parse(text) {
   const lines = (text ?? "").split("\n");
   const tasks = [];
@@ -56,8 +28,7 @@ export function parse(text) {
     const line = lineOf(raw);
     const m = line.match(TASK);
     if (!m) return;
-    const notes = readNotes(lines, index, noteCount(lines, index));
-    tasks.push({ index, line, prefix: m[1], done: m[2] !== " ", ...readBody(m[4]), notes });
+    tasks.push({ index, line, prefix: m[1], done: m[2] !== " ", ...readBody(m[4]) });
   });
   return { lines, tasks };
 }
@@ -77,14 +48,8 @@ function locate(lines, task) {
   return best < 0 ? null : best;
 }
 
-// The task as it is in `text` now, or null when its line is gone.
-export function findTask(text, task) {
-  const i = locate((text ?? "").split("\n"), task);
-  return i === null ? null : parse(text).tasks.find((t) => t.index === i) ?? null;
-}
-
-// Replaces the task's line with `next(current)`, or drops it and its notes when `next` returns
-// null. Returns the new file, or null when the line is no longer there.
+// Replaces the task's line with `next(current)`, or drops it when `next` returns null.
+// Returns the new file, or null when the line is no longer there.
 function rewrite(text, task, next) {
   const lines = text.split("\n");
   const i = locate(lines, task);
@@ -92,7 +57,7 @@ function rewrite(text, task, next) {
   const cr = lines[i].endsWith("\r") ? "\r" : "";
   const current = parse(lineOf(lines[i])).tasks[0];
   const out = next(current);
-  if (out === null) lines.splice(i, 1 + noteCount(lines, i));
+  if (out === null) lines.splice(i, 1);
   else lines[i] = out + cr;
   return lines.join("\n");
 }
@@ -107,26 +72,14 @@ export const setDue = (text, task, due) => rewrite(text, task, (t) => compose(t.
 
 export const removeTask = (text, task) => rewrite(text, task, () => null);
 
-// Replaces the todo's notes; empty notes remove them.
-export function setNotes(text, task, notes) {
-  const lines = text.split("\n");
-  const i = locate(lines, task);
-  if (i === null) return null;
-  const cr = lines[i].endsWith("\r") ? "\r" : "";
-  const pad = " ".repeat(indentOf(lineOf(lines[i])) + 2);
-  const body = notes.replace(/\r/g, "").replace(/\s+$/, "").replace(/^(\s*\n)+/, "");
-  const next = body.trim() ? body.split("\n").map((l) => (l.trim() ? pad + l.trimEnd() : "") + cr) : [];
-  lines.splice(i + 1, noteCount(lines, i), ...next);
-  return lines.join("\n");
-}
-
 export function clearDone(text) {
-  const lines = text.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const m = lineOf(lines[i]).match(TASK);
-    if (m && m[2] !== " ") lines.splice(i, 1 + noteCount(lines, i));
-  }
-  return lines.join("\n");
+  return text
+    .split("\n")
+    .filter((raw) => {
+      const m = lineOf(raw).match(TASK);
+      return !m || m[2] === " ";
+    })
+    .join("\n");
 }
 
 export function appendTask(text, body, due) {
@@ -215,14 +168,6 @@ export function quickAdd(input, today) {
   if (!found || found[1] >= words.length) return { text: words.join(" "), due: null };
   return { text: words.slice(0, -found[1]).join(" "), due: found[0] };
 }
-
-// What each quick due choice means today. Next week is next Monday, as typing "next week" says.
-export const dueChoices = (today) => ({
-  today,
-  tomorrow: addDays(today, 1),
-  week: addDays(today, ((8 - weekday(today)) % 7) || 7),
-  none: null,
-});
 
 export function dueLabel(due, today) {
   const n = daysBetween(today, due);

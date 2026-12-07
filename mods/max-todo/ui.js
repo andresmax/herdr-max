@@ -455,7 +455,7 @@ export function TextBox({ id, state, label, height = 96 }) {
   return Textarea.new(state)
     .id(id)
     .w_full()
-    .when(height !== null, (el) => el.h(height))
+    .h(height)
     .px(10)
     .py(7)
     .rounded(8)

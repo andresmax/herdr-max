@@ -33,7 +33,7 @@ export const StateDot = (color, size = 10) =>
 export const codeFont = () => settings().font_family ?? "JetBrains Mono";
 
 export const Icon = (name, size = 14) =>
-  svg(`mods/max-issues/icons/${name}.svg`).size(size).flex_none();
+  svg(`mods/max-todo/icons/${name}.svg`).size(size).flex_none();
 
 // A sidebar panel's frame.
 export function Panel({ id }) {

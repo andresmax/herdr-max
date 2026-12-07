@@ -25,12 +25,10 @@ Modified, each change marked "herdr-max:" in the code:
   pill style (no border, `selected` when chosen).
 - Mission control look: Better Sidebar adds views/look.js (the Look option's theme
   switch) and views/telemetry.js (the strip under the terminals and the blocked alert),
-  and its agents and spaces views, Better Files' tree and max-issues' shipd panel take
+  and its agents and spaces views, Better Files' tree and max-todo's header take
   Mission control styling. themes/mission-control.json is herdr-max's own.
 
-mods/max-issues is a modified version of Branch Issue 2.5.0 from Herdr Mods. Changes:
-the issue tracker is chosen per repository; shipd is the default source (shipd/); the
-GitHub Issues mode is removed; Linear can read a per-repository key from 1Password.
-The Linear views, actions and the Go helper in helpers/max-issues are upstream's.
+mods/max-todo is herdr-max's own. Its ui.js and menus.js are taken from Branch Issue 2.5.0
+from Herdr Mods (views/ui.js and actions/menus.js there), with the icon path changed.
 
 layouts/herdr-max.json is based on the Estro layout from Herdr Mods.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs herdr-max into Herdr: the layout, its eight mods, both Go helpers built for this
+# Installs herdr-max into Herdr: the layout, its mods, the PR helper built for this
 # machine, and the mods' shortcuts. Run it again after a pull; it updates in place.
 # - Settings you changed in a mod (Better Config writes them into its mod.json) are kept.
 # - Shortcuts are added to your keys.json; a key you already use is left alone and reported.
@@ -34,7 +34,6 @@ build() { # helper source, mod, binary
   mv "$home/mods/$2/bin/.$3.new" "$home/mods/$2/bin/$3"
 }
 build branch-pr branch-pr herdr-pr
-build max-issues max-issues herdr-linear
 
 cp themes/herdr-max.json "$home/themes/herdr-max.json"
 cp themes/mission-control.json "$home/themes/mission-control.json"

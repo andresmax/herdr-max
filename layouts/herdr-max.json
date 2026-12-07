@@ -301,15 +301,15 @@
                       }
                     },
                     {
-                      "id": "issues",
-                      "label": "Issues",
-                      "icon": "mods/max-issues/icons/issue.svg",
+                      "id": "todo",
+                      "label": "Todo",
+                      "icon": "mods/max-todo/icons/todo.svg",
                       "group": "panels",
                       "action": {
                         "type": "panel",
                         "container": "panel",
                         "stack": "panel-body",
-                        "target": "issues"
+                        "target": "todo"
                       }
                     }
                   ]
@@ -476,10 +476,10 @@
                           }
                         },
                         {
-                          "id": "issues",
+                          "id": "todo",
                           "type": "block",
                           "content": {
-                            "mod": "max-issues",
+                            "mod": "max-todo",
                             "props": {
                               "bare": true
                             }

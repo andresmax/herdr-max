@@ -1,6 +1,6 @@
 # herdr-max
 
-My [Herdr](https://herdr.dev) setup: a layout for directing agents, with spaces and agents on the left, the session in the middle, and a panel on the right for Files, Changes, PRs and Issues. Issues shows the current repo's [shipd](https://shipd.so) issues (with one-click worktree launch), or Linear for repos that opt in.
+My [Herdr](https://herdr.dev) setup: a layout for directing agents, with spaces and agents on the left, the session in the middle, and a panel on the right for Files, Changes, PRs and Todo. Todo is the current repo's to-do list: a Markdown file that stays on your machine. You can hand a todo to an agent, start it in a new worktree, or turn it into an issue when you're ready.
 
 Ships a built-in warm default theme (`themes/herdr-max.json`) and automatically follows your live [Omarchy](https://omarchy.org) theme when `~/.config/herdr-app/themes/omarchy.json` is present.
 
@@ -25,14 +25,16 @@ herdr-app do layout.switch '{"name":"herdr-max"}'
 
 Run `./install.sh` again after a pull. It keeps your mod settings and never replaces a shortcut you already use.
 
-## Issues per repo
+## Todo per repo
 
-shipd is the default and needs no setup. The panel matches the repo's `origin` to its shipd app. A repo on Linear opts in from its own `.git/config`, which is never committed:
+Each repo keeps its list in `TODO.md` at the root of its main checkout, so all its worktrees share one list. The panel adds the file to `.git/info/exclude`, so it never gets committed. A repo that already commits a `TODO.md` of its own gets `TODO.local.md` instead.
 
-```sh
-git config herdr.issues linear
-git config herdr.linear-key "op://<vault>/<item>/credential"
+```md
+- [ ] Fix the invoice footer due:2026-12-10
+- [x] Rename onboarding step 3 done:2026-12-07 → ABC-12
 ```
+
+Type in the box at the top of the panel. End with a day to set when it's due: `fri`, `tomorrow`, `dec 12`, `in 3d`. Click a box to check it off, click the text to edit it. The `⋯` menu (or a right-click) sets a due date, sends the todo to an agent, starts an agent on it in a new worktree, or has Claude Code shape it into an issue with `/issue`. You and your agents can edit the file by hand too; the panel picks up changes within two seconds.
 
 ## What's inside
 
@@ -43,7 +45,7 @@ git config herdr.linear-key "op://<vault>/<item>/credential"
 | Files | `better-files` | munza/herdr-mods |
 | Changes | `better-changes` | munza/herdr-mods |
 | PRs | `branch-pr` | munza/herdr-mods |
-| Issues (shipd + one-click worktree launch, or Linear) | `max-issues` | fork of Branch Issue |
+| Todo: the repo's local to-do list | `max-todo` | herdr-max, with Branch Issue's UI kit |
 | Mod settings dialog | `better-config` | munza/herdr-mods |
 | Search popup | `better-search` | munza/herdr-mods |
 
@@ -53,8 +55,8 @@ Shortcuts: search ⌘⌥P, mod settings ⌘⌥, (comma), panel toggle ⌘⇧B, f
 
 ## What it reads and runs
 
-- Git in each space's folder, `gh` for PR status, and `hc` to hand issues to agents.
-- shipd's API for Issues, with a token from `SHIPD_TOKEN` in your login shell. Linear repos use their own key instead.
+- Git in each space's folder, `gh` for PR status, and `hc` to hand todos to agents.
+- Todo reads and writes the repo's `TODO.md` and adds one line to `.git/info/exclude`.
 - The footer's quota gauges read your Claude Code login (`~/.claude/.credentials.json`) and ask Anthropic's usage endpoint for your limits every 3 minutes. For Codex they read its recent session files. Nothing else leaves your machine.
 
 `RECIPE.md` has the full description: what each part does, what it runs, and how to check an install.

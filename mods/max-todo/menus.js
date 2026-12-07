@@ -1,5 +1,5 @@
 // The one popup open at a time, shared by every chooser in the panel.
-import { Select } from "../views/ui.js";
+import { Select } from "./ui.js";
 
 export const menuMethods = {
   chooser({ id, choices, value, onChoose, triggerFocus, ...rest }) {

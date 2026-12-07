@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   parse, toggle, editTask, setDue, removeTask, clearDone, appendTask,
-  quickAdd, addDays, dueLabel, groups,
+  quickAdd, addDays, dueLabel, groups, setNotes, findTask,
 } from "../mods/max-todo/todo.js";
 
 const TODAY = "2026-12-07"; // a Monday
@@ -124,4 +124,42 @@ test("groups: overdue, today, upcoming by date, no date in file order, done last
     ["someday", ["undated one", "undated two"]],
     ["done", ["finished"]],
   ]);
+});
+
+test("notes: the indented lines under a todo, blank lines inside them kept", () => {
+  const file = "- [ ] Ship it due:2026-12-10\n  First note\n\n  Second paragraph\n- [ ] Next\n\nloose text\n";
+  const [ship, next] = parse(file).tasks;
+  assert.equal(ship.notes, "First note\n\nSecond paragraph");
+  assert.equal(next.notes, "");
+});
+
+test("notes stop at a sub-task, and the sub-task keeps its own", () => {
+  const file = "- [ ] Parent\n  about the parent\n  - [ ] Child\n    about the child\n";
+  const [parent, child] = parse(file).tasks;
+  assert.equal(parent.notes, "about the parent");
+  assert.equal(child.notes, "about the child");
+});
+
+test("setNotes writes the notes under the todo, indented, and replaces old ones", () => {
+  const file = "# T\n- [ ] Ship it\n  old\n- [ ] Next\n";
+  const ship = parse(file).tasks[0];
+  assert.equal(setNotes(file, ship, "one\n\ntwo"), "# T\n- [ ] Ship it\n  one\n\n  two\n- [ ] Next\n");
+  assert.equal(setNotes(file, ship, "  "), "# T\n- [ ] Ship it\n- [ ] Next\n");
+  const nested = "  * [ ] Deep\n";
+  assert.equal(setNotes(nested, parse(nested).tasks[0], "n"), "  * [ ] Deep\n    n\n");
+});
+
+test("edits keep the notes; delete and clear done take them along", () => {
+  const file = "- [ ] A\n  note a\n- [x] B\n  note b\n- [ ] C\n";
+  const a = parse(file).tasks[0];
+  assert.equal(toggle(file, a, TODAY), "- [x] A done:2026-12-07\n  note a\n- [x] B\n  note b\n- [ ] C\n");
+  assert.equal(removeTask(file, a), "- [x] B\n  note b\n- [ ] C\n");
+  assert.equal(clearDone(file), "- [ ] A\n  note a\n- [ ] C\n");
+});
+
+test("findTask follows a todo to where it is now", () => {
+  const file = "- [ ] One\n- [ ] Two\n";
+  const two = parse(file).tasks[1];
+  assert.equal(findTask("- [ ] New\n- [ ] One\n- [ ] Two\n", two).index, 2);
+  assert.equal(findTask("- [ ] One\n", two), null);
 });

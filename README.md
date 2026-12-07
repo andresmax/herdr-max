@@ -34,7 +34,7 @@ Each repo keeps its list in `TODO.md` at the root of its main checkout, so all i
 - [x] Rename onboarding step 3 done:2026-12-07 → ABC-12
 ```
 
-Type in the box at the top of the panel. End with a day to set when it's due: `fri`, `tomorrow`, `dec 12`, `in 3d`. Click a box to check it off, click the text to edit it. The `⋯` menu (or a right-click) sets a due date, sends the todo to an agent, starts an agent on it in a new worktree, or has Claude Code shape it into an issue with `/issue`. You and your agents can edit the file by hand too; the panel picks up changes within two seconds.
+Type in the box at the top of the panel. End with a day to set when it's due: `fri`, `tomorrow`, `dec 12`, `in 3d`. Click a box to check it off. Click the text to open the todo: edit it, set the due date, keep notes under it, or hand it on. It saves when you click away. The `⋯` menu (or a right-click) sets a due date, sends the todo to an agent, starts an agent on it in a new worktree, or has Claude Code shape it into an issue with `/issue`. You and your agents can edit the file by hand too; the panel picks up changes within two seconds.
 
 ## What's inside
 

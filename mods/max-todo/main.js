@@ -387,6 +387,8 @@ class Todo extends View {
     const id = `todo-${task.index}`;
     if (this.editing && this.editing.index === task.index && this.editing.line === task.line)
       return div().id(`${id}-editing`).flex_none().py(2)
+        // A press anywhere else saves the edit and leaves it, as Enter does.
+        .on_mouse_down_out((_e, cx) => this.saveEdit(cx))
         .on_key_down((event, cx) => {
           if (event.key === "escape") {
             cx.stop_propagation();

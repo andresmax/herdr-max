@@ -472,7 +472,7 @@ function MenuBody({ id, width, focus, children, onKey }) {
   return v_flex()
     .id(`${id}-menu`)
     .w(width)
-    .max_h(300)
+    .max_h(560)
     .overflow_y_scrollbar()
     .p(5)
     .gap(1)

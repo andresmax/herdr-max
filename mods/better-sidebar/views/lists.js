@@ -6,11 +6,12 @@ import { v_flex, h_flex } from "gpui-base";
 import { focused, theme, setAgentOrder } from "herdr";
 import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
+import { Todos } from "./todos.js"; // herdr-max
 import { TEXT, Badge, Rail, withAlpha } from "./ui.js";
 import { syncLook } from "./look.js";
 import { syncAlert } from "./telemetry.js";
 
-const TABS = ["spaces", "agents"];
+const TABS = ["spaces", "agents", "todos"];
 
 export class Lists {
   init(props, cx) {
@@ -20,11 +21,14 @@ export class Lists {
     this.agents.init(props, cx);
     const saved = localStorage.getItem("lists.tab");
     this.tab = TABS.includes(saved) ? saved : "spaces";
+    this.todos = new Todos(); // herdr-max
+    this.todos.init(() => this.tab === "todos" && this.spaces.settings.combined && !this.spaces.collapsed(), cx);
   }
 
   pick(tab, cx) {
     this.tab = tab;
     localStorage.setItem("lists.tab", tab);
+    if (tab === "todos") this.todos.refresh(cx);
     cx.notify();
   }
 
@@ -57,6 +61,7 @@ export class Lists {
 
     const view = this.agents.readView();
     root.child(this.tabBar(t, view));
+    if (this.tab === "todos") return root.child(this.todos.render(t)); // herdr-max
     if (this.tab !== "spaces") return root.child(this.agents.render({ view, heading: false }));
 
     // Spaces, each with its tabs and agents beneath in tab order, so rows don't move as
@@ -149,9 +154,12 @@ export class Lists {
           .rounded(8)
           .bg(t.canvas)
           .child(tab("spaces", "Spaces", null))
-          .child(tab("agents", "Agents", view.count)),
+          .child(tab("agents", "Agents", view.count))
+          .child(tab("todos", "Todos", this.todos.dueCount() || null)), // herdr-max
       )
       .child(div().flex_1())
-      .child(this.tab === "spaces" ? this.spaces.headerButtons() : this.agents.sortMenu());
+      .when(this.tab !== "todos", (el) =>
+        el.child(this.tab === "spaces" ? this.spaces.headerButtons() : this.agents.sortMenu()),
+      );
   }
 }

@@ -9,11 +9,12 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
 import {
   spaces, panes, agents, knownAgents, exec, hc, run, layout, layoutOptions, theme, shared, setShared,
-  readTextFile, writeTextFile, checking, home, appHome,
+  readTextFile, checking, home, appHome,
 } from "herdr";
 import {
   parse, toggle, editTask, setDue, removeTask, clearDone, appendTask, quickAdd, addDays, dueLabel, groups, dayString,
 } from "./todo.js";
+import { findList, changeList, excludeList } from "./list.js";
 import { menuMethods } from "./menus.js";
 import {
   Panel, PanelHeader, IconButton, GroupHeader, TextButton, TextField, Message, Busy, Icon, TEXT, codeFont, bare, CARD,
@@ -51,18 +52,6 @@ function panelShown(node, mod) {
 const baseName = (path) => (path ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop();
 const slug = (text) =>
   text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "todo";
-
-// Where this space's list lives: the main checkout's root, so every worktree of a repo shares one.
-async function findList(sp) {
-  const on = sp.machine ?? null;
-  const r = await exec("git", ["-C", sp.folder, "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"], { on });
-  if (r.code !== 0) return { root: sp.folder, name: "TODO.md", path: `${sp.folder.replace(/\/$/, "")}/TODO.md`, git: null, on };
-  const [common, top] = r.stdout.trim().split("\n");
-  const root = common.endsWith("/.git") ? common.slice(0, -5) : top;
-  const tracked = (await exec("git", ["-C", root, "ls-files", "--error-unmatch", "--", "TODO.md"], { on })).code === 0;
-  const name = tracked ? "TODO.local.md" : "TODO.md";
-  return { root, name, path: `${root}/${name}`, git: common, on };
-}
 
 function publishCount(spaceId, count) {
   if (!spaceId) return;
@@ -146,7 +135,7 @@ class Todo extends View {
       if (list !== this.list) return;
       this.readAt = Date.now();
       // A list someone else started (by hand, or an agent) is kept out of Git all the same.
-      if (text !== null) await this.exclude(list);
+      if (text !== null) await excludeList(list);
       if (text !== this.text || this.tasks === undefined) {
         this.text = text;
         this.tasks = parse(text ?? "").tasks;
@@ -171,29 +160,13 @@ class Todo extends View {
     cx?.notify();
   }
 
-  // Applies `change` to the file as it is now, not as it was read; a write that lost a race
-  // with someone else's reads again and retries. `change` returns null when its line is gone.
+  // Applies `change` to the file as it is now; see changeList.
   apply(change, cx) {
     const list = this.list;
     if (!list) return;
     cx.spawn(async (cx) => {
       try {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const fresh = await readTextFile(list.path, { on: list.on });
-          const next = change(fresh);
-          if (next === null) {
-            this.say("That line changed in the file. Here's the current list.", cx);
-            break;
-          }
-          await this.exclude(list);
-          try {
-            await this.write(list, next, fresh);
-          } catch (e) {
-            if (attempt < 2 && /stale|match|changed/i.test(e.message ?? "")) continue;
-            throw e;
-          }
-          break;
-        }
+        if (!(await changeList(list, change))) this.say("That line changed in the file. Here's the current list.", cx);
       } catch (e) {
         this.error = e.message || String(e);
       }
@@ -201,20 +174,6 @@ class Todo extends View {
       await this.read(cx);
       cx.notify();
     });
-  }
-
-  async write(list, text, expected) {
-    if (!list.on) return writeTextFile(list.path, text, expected);
-    // writeTextFile is this machine only; on another one the shell writes it.
-    const r = await exec("sh", ["-c", 'printf %s "$1" > "$2"', "_", text, list.path], { on: list.on });
-    if (r.code !== 0) throw new Error(r.stderr?.trim() || `Couldn't write ${list.path}`);
-  }
-
-  // Keeps the list out of Git, for every worktree of the repo, without touching .gitignore.
-  async exclude(list) {
-    if (!list.git || list.excluded) return;
-    list.excluded = true;
-    await exec("sh", ["-c", 'mkdir -p "$1/info" && { grep -qxF "$2" "$1/info/exclude" 2>/dev/null || printf "%s\\n" "$2" >> "$1/info/exclude"; }', "_", list.git, `/${list.name}`], { on: list.on });
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────

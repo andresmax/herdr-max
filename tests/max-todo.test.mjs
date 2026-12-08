@@ -125,3 +125,12 @@ test("groups: overdue, today, upcoming by date, no date in file order, done last
     ["done", ["finished"]],
   ]);
 });
+
+test("the sidebar's Todos tab carries the same todo file code as the panel", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const name of ["todo.js", "list.js"]) {
+    const panel = await readFile(new URL(`../mods/max-todo/${name}`, import.meta.url), "utf8");
+    const sidebar = await readFile(new URL(`../mods/better-sidebar/views/todo/${name}`, import.meta.url), "utf8");
+    assert.equal(sidebar, panel, `copy mods/max-todo/${name} to mods/better-sidebar/views/todo/`);
+  }
+});

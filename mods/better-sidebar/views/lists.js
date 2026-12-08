@@ -122,7 +122,7 @@ export class Lists {
       const on = this.tab === id;
       return h_flex()
         .id(`lists-tab-${id}`)
-        .px(10)
+        .px(8)
         .h(24)
         .gap(5)
         .justify_center()
@@ -153,6 +153,8 @@ export class Lists {
           .gap(2)
           .rounded(8)
           .bg(t.canvas)
+          .border_1()
+          .border_color(t.border) // herdr-max: one visible control, so three tabs read as one
           .child(tab("spaces", "Spaces", null))
           .child(tab("agents", "Agents", view.count))
           .child(tab("todos", "Todos", this.todos.dueCount() || null)), // herdr-max

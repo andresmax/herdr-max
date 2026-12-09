@@ -62,6 +62,18 @@ if "icon" not in shell:
     open(path, "w").write(json.dumps(doc, indent=2) + "\n")
 PY
 
+# trees (the issue TUI) gets its own full-color pine icon and name in tabs, pane headers and
+# the sidebar. A picture, so tint is off. Refreshed on every install; the "trees" entry is ours.
+mkdir -p "$home/icons-max"
+cp icons/trees.png "$home/icons-max/trees.png"
+python3 - "$home/programs.json" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+doc = json.load(open(path)) if os.path.exists(path) else {}
+doc.setdefault("programs", {})["trees"] = {"name": "trees", "icon": "icons-max/trees.png", "tint": False}
+open(path, "w").write(json.dumps(doc, indent=2) + "\n")
+PY
+
 case "$(uname)" in Darwin) keys=keys/macos.json ;; *) keys=keys/linux.json ;; esac
 python3 - "$home/keys.json" "$keys" <<'PY'
 import json, os, sys

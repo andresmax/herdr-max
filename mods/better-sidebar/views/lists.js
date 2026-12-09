@@ -6,12 +6,11 @@ import { v_flex, h_flex } from "gpui-base";
 import { focused, theme, setAgentOrder } from "herdr";
 import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
-import { Todos } from "./todos.js"; // herdr-max
 import { TEXT, Badge, Rail, withAlpha } from "./ui.js";
 import { syncLook } from "./look.js";
 import { syncAlert } from "./telemetry.js";
 
-const TABS = ["spaces", "agents", "todos"];
+const TABS = ["spaces", "agents"];
 
 export class Lists {
   init(props, cx) {
@@ -21,14 +20,11 @@ export class Lists {
     this.agents.init(props, cx);
     const saved = localStorage.getItem("lists.tab");
     this.tab = TABS.includes(saved) ? saved : "spaces";
-    this.todos = new Todos(); // herdr-max
-    this.todos.init(() => this.tab === "todos" && this.spaces.settings.combined && !this.spaces.collapsed(), cx);
   }
 
   pick(tab, cx) {
     this.tab = tab;
     localStorage.setItem("lists.tab", tab);
-    if (tab === "todos") this.todos.refresh(cx);
     cx.notify();
   }
 
@@ -61,7 +57,6 @@ export class Lists {
 
     const view = this.agents.readView();
     root.child(this.tabBar(t, view));
-    if (this.tab === "todos") return root.child(this.todos.render(t)); // herdr-max
     if (this.tab !== "spaces") return root.child(this.agents.render({ view, heading: false }));
 
     // Spaces, each with its tabs and agents beneath in tab order, so rows don't move as
@@ -122,7 +117,7 @@ export class Lists {
       const on = this.tab === id;
       return h_flex()
         .id(`lists-tab-${id}`)
-        .px(8)
+        .px(10)
         .h(24)
         .gap(5)
         .justify_center()
@@ -153,15 +148,10 @@ export class Lists {
           .gap(2)
           .rounded(8)
           .bg(t.canvas)
-          .border_1()
-          .border_color(t.border) // herdr-max: one visible control, so three tabs read as one
           .child(tab("spaces", "Spaces", null))
-          .child(tab("agents", "Agents", view.count))
-          .child(tab("todos", "Todos", this.todos.dueCount() || null)), // herdr-max
+          .child(tab("agents", "Agents", view.count)),
       )
       .child(div().flex_1())
-      .when(this.tab !== "todos", (el) =>
-        el.child(this.tab === "spaces" ? this.spaces.headerButtons() : this.agents.sortMenu()),
-      );
+      .child(this.tab === "spaces" ? this.spaces.headerButtons() : this.agents.sortMenu());
   }
 }

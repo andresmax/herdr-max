@@ -1,6 +1,4 @@
-// Where a space's todo list lives, and writing it back. The Todo panel and the sidebar's Todos
-// tab both use this; better-sidebar/views/todo/ holds an identical copy, because a mod can't
-// import another mod's files. tests/max-todo.test.mjs checks the two copies match.
+// Where a space's todo list lives, and writing it back.
 import { exec, readTextFile, writeTextFile } from "herdr";
 
 // The list of the repo at `sp.folder`: TODO.md at its main checkout's root, so every worktree

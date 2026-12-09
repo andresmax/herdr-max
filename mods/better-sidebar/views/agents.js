@@ -481,7 +481,6 @@ export class Agents {
     const byPriority = sort.id === "priority";
     const urgency = this.urgencies(shown, all, childrenByParent);
     const ordered = byPriority ? this.byUrgency(shown, urgency) : shown;
-    const pinned = ordered.filter((a) => a.pinned);
     const unpinned = ordered.filter((a) => !a.pinned);
 
     const sp = spaces();
@@ -490,6 +489,8 @@ export class Agents {
       for (const tab of s.tabs ?? []) tabById.set(tab.id, tab);
     }
     const allPanes = panes();
+    const focus = focused();
+    const pinned = [...ordered.filter((a) => a.pinned), ...this.pinnedTerminals(all, allPanes, sp, focus)];
     const panesByTab = new Map();
     for (const p of allPanes) {
       let list = panesByTab.get(p.tab);
@@ -507,7 +508,6 @@ export class Agents {
     const groupOf = grouping(sort.id, label);
     const rest = groupOf ? gatherGroups(unpinned, groupOf, sort.id) : unpinned;
     const list = [...pinned, ...rest];
-    const focus = focused();
     return {
       sort,
       count: shown.length,
@@ -526,6 +526,37 @@ export class Agents {
       label,
       groups: this.makeGroups(pinned, rest, groupOf, byPriority, urgency),
     };
+  }
+
+  // herdr-max: a plain terminal (a TUI, a server, a shell) pinned from its row under its space.
+  // It joins Pinned as an agent would, without a status; Herdr keeps the pin on the terminal.
+  pinnedTerminals(all, allPanes, sp, focus) {
+    const pins = new Set(all.filter((k) => k.state === "live" && k.labels?.["herdr.pinned"]).map((k) => k.address));
+    if (!pins.size) return [];
+    const agentAddresses = this.listed;
+    const where = new Map();
+    for (const w of sp) for (const tab of w.tabs ?? []) where.set(tab.id, { w, tab });
+    const seen = new Set();
+    return allPanes
+      .filter((p) => p.terminal && pins.has(p.terminal) && !agentAddresses.has(p.terminal) && !seen.has(p.terminal) && seen.add(p.terminal))
+      .map((p) => {
+        const { w, tab } = where.get(p.tab) ?? {};
+        return {
+          address: p.terminal,
+          pane: p.pane,
+          tab: p.tab,
+          space: w?.id,
+          space_name: w?.name,
+          tab_name: tab?.name,
+          title: p.title,
+          program: p.program,
+          pinned: true,
+          plain: true,
+          focused: Boolean(focus?.pane && focus.pane === p.pane),
+          status: null,
+          seq: 0,
+        };
+      });
   }
 
   // An agent's urgency is its own or its most urgent sub-agent's.
@@ -708,7 +739,7 @@ export class Agents {
             .child(duration(view.now - when)),
         ),
       )
-      .child(this.status(t, a, view.byPriority && !a.pinned));
+      .when(!a.plain, (el) => el.child(this.status(t, a, view.byPriority && !a.pinned)));
   }
 
   // A tab with no agent, under its space in the lists view: its program and its name.
@@ -730,6 +761,8 @@ export class Agents {
       ? { icon: head.icon, tint: !head.color }
       : { icon: icons[mods[0]?.mod], tint: true };
     const pic = icon(l?.program, 16, t.dim) ?? icon(pub, 16, t.dim);
+    const hoverKey = `tab:${tab.id}`;
+    const hovered = this.hovered === hoverKey;
     return h_flex()
       .id(`tab-${tab.id}`)
       .px(8)
@@ -741,6 +774,11 @@ export class Agents {
       .when(lit, (el) => el.bg(t.selected))
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
+      .on_hover((on, cx) => {
+        if (on) this.hovered = hoverKey;
+        else if (this.hovered === hoverKey) this.hovered = null;
+        cx.notify();
+      })
       .on_click(() => {
         run("space.select", { id: w.id });
         run("tab.select", { id: tab.id });
@@ -755,7 +793,9 @@ export class Agents {
           .child(div().min_w(0).truncate().text_color(lit ? t.foreground : t.muted).child(name))
           // herdr-max: the icon already says which program; the name shows only when there's no icon.
           .when(Boolean(prog) && prog !== name && !pic, (el) => el.child(this.programName(prog, t))),
-      );
+      )
+      // herdr-max: a terminal tab pins like an agent, to the top of the list.
+      .when(hovered && Boolean(l?.terminal), (el) => el.child(this.pinButton({ address: l.terminal, pinned: false }, t)));
   }
 
   // The program, quietly after a row's name under its space.

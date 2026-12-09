@@ -70,6 +70,8 @@ export class Lists {
     const pinList = pinned?.members.map((a) => a.address) ?? [];
     order.push(...pinList);
     const pins = new Set(pinList);
+    // herdr-max: a pinned terminal shows in Pinned, not again as its tab under its space.
+    const pinnedTabs = new Set((pinned?.members ?? []).filter((a) => a.plain).map((a) => a.tab));
     const hasAgentTab = new Set(all.map((a) => a.tab));
     const agentsByTab = new Map();
     const focusedSpaces = new Set();
@@ -90,7 +92,7 @@ export class Lists {
       const items = w.tabs.flatMap((tab) =>
         hasAgentTab.has(tab.id)
           ? (agentsByTab.get(tab.id) ?? []).map((a) => ({ a }))
-          : tab.settled ? [] : [{ tab }],
+          : tab.settled || pinnedTabs.has(tab.id) ? [] : [{ tab }],
       );
       for (const x of items) if (x.a) order.push(x.a.address);
       const before = tree ? [tree.startsWith("└") ? "" : "│"] : [];

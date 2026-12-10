@@ -62,15 +62,22 @@ if "icon" not in shell:
     open(path, "w").write(json.dumps(doc, indent=2) + "\n")
 PY
 
-# trees (the issue TUI) gets its own full-color pine icon and name in tabs, pane headers and
+# trees (the issue TUI) gets its own full-color icon and name in tabs, pane headers and
 # the sidebar. A picture, so tint is off. Refreshed on every install; the "trees" entry is ours.
+# Herdr caches an icon by its path until restart, so the file is named after its contents:
+# a changed icon gets a new path and shows at once.
 mkdir -p "$home/icons-max"
-cp icons/trees.png "$home/icons-max/trees.png"
-python3 - "$home/programs.json" <<'PY'
-import json, os, sys
-path = sys.argv[1]
+python3 - "$home" icons/trees.png <<'PY'
+import hashlib, json, os, shutil, sys
+home, src = sys.argv[1], sys.argv[2]
+name = "trees-" + hashlib.sha256(open(src, "rb").read()).hexdigest()[:8] + ".png"
+for old in os.listdir(f"{home}/icons-max"):
+    if old.startswith("trees") and old.endswith(".png") and old != name:
+        os.remove(f"{home}/icons-max/{old}")
+shutil.copyfile(src, f"{home}/icons-max/{name}")
+path = f"{home}/programs.json"
 doc = json.load(open(path)) if os.path.exists(path) else {}
-doc.setdefault("programs", {})["trees"] = {"name": "trees", "icon": "icons-max/trees.png", "tint": False}
+doc.setdefault("programs", {})["trees"] = {"name": "trees", "icon": f"icons-max/{name}", "tint": False}
 open(path, "w").write(json.dumps(doc, indent=2) + "\n")
 PY
 
